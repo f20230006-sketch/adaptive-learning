@@ -2,7 +2,7 @@
 
 A semester project exploring whether GenAI can assess Machine Learning fundamentals, detect misconceptions, and adapt questions and teaching. The planned loop is **assess → estimate skills → identify gaps → teach → reassess → update**.
 
-This is an initial scaffold. The API exposes `GET /api/health`; the UI displays its status. The remaining modules are planned in [docs/TASKS.md](docs/TASKS.md). The original proposal is [docs/project-plan.docx](docs/project-plan.docx).
+This is an initial scaffold. The API exposes `GET /api/health`; the UI displays its status. The remaining modules are planned in [docs/TASKS.md](docs/TASKS.md), with the generative model design in [docs/MODEL_ARCHITECTURE.md](docs/MODEL_ARCHITECTURE.md). The original proposal is [docs/project-plan.docx](docs/project-plan.docx).
 
 ## Structure
 
