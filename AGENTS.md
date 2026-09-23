@@ -2,20 +2,20 @@
 
 ## Project Structure
 
-`backend/app/` contains the FastAPI service, `frontend/` the Streamlit interface, `data/` the skill graph and question bank, `tests/` automated checks, and `docs/` the source plan, architecture, and team assignments. Keep assessment, evaluation, learner modeling, selection, and teaching as separate modules as they are implemented.
+`backend/` contains the Spring Boot Maven API and JUnit tests. `frontend/` contains the React/TypeScript Vite app. `data/` holds the skill graph and question bank. `docs/` holds the plan, architecture, hosting notes, and task split. Keep assessment, LLM evaluation, learner modeling, selection, and teaching in separate backend services as they are implemented.
 
 ## Development Commands
 
-Create a Python 3.11+ environment with `python -m venv .venv`, activate it, and run `python -m pip install -r requirements.txt`. Start the API with `uvicorn backend.app.main:app --reload` and the UI with `streamlit run frontend/app.py`. Run checks with `python -m pytest`.
+From `backend/`, use `mvn spring-boot:run` to start the API and `mvn test` to run tests. From `frontend/`, use `npm install`, `npm run dev`, `npm run lint`, and `npm run build`. The Vite dev server proxies `/api` to port 8080.
 
 ## Style and Testing
 
-Use four-space indentation, Python type hints for public functions, `snake_case` for modules/functions/fields, and stable IDs such as `q_supervised_001` for questions. Keep LLM output validation separate from deterministic learner updates. Name tests `test_*.py`; add tests for each state update, selection rule, and malformed evaluation response. Do not require network access for unit tests.
+Use four-space indentation and `PascalCase` classes in Java. Use two-space indentation, TypeScript types, `PascalCase` React components, and `camelCase` variables in the frontend. Keep stable IDs such as `q_supervised_001`. Name Java tests `*Test.java`; add tests for state updates, selection rules, and malformed GenAI responses. Avoid network calls in unit tests.
 
 ## Commits and Pull Requests
 
-Use short, imperative commit subjects. In pull requests, describe behavior and affected modules, link the relevant task or plan section, report tests or evaluation results, and include UI screenshots when relevant. The repository starts with an initial commit, so no older convention exists.
+Use short, imperative commit subjects. In pull requests, describe affected behavior and modules, link the relevant task or plan section, report test results, and include screenshots when the UI changes.
 
-## Security and Project Scope
+## Security and Scope
 
-Keep provider keys in `.env` and out of Git; `.env.example` lists configuration names. Do not commit identifiable learner responses. Focus on ML fundamentals and the working assess → estimate → teach → reassess loop. Treat advanced learner models and automatic question generation as stretch goals.
+Keep provider keys in host environment settings; never commit them or identifiable learner responses. Prioritize the working ML fundamentals loop: assess, estimate, teach, reassess, update. Advanced tracing and automatic question generation are stretch goals. See `docs/HOSTING.md` before deploying.
