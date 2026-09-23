@@ -1,0 +1,8 @@
+{
+  "skills": [
+    {"id": "supervised_learning", "name": "Supervised Learning", "prerequisites": []},
+    {"id": "classification", "name": "Classification", "prerequisites": ["supervised_learning"]},
+    {"id": "unsupervised_learning", "name": "Unsupervised Learning", "prerequisites": []},
+    {"id": "clustering", "name": "Clustering", "prerequisites": ["unsupervised_learning"]}
+  ]
+}
