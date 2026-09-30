@@ -1,0 +1,76 @@
+{
+  "questions": [
+    {
+      "id": "q_supervised_001",
+      "question": "What is the difference between supervised and unsupervised learning?",
+      "skill": "supervised_learning",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": [],
+      "expected_concepts": ["labeled training examples", "unlabeled data", "prediction versus pattern discovery"]
+    },
+    {
+      "id": "q_supervised_002",
+      "question": "A company has past emails labeled spam or not spam. Is predicting labels for new emails supervised learning? Explain.",
+      "skill": "supervised_learning",
+      "difficulty": 0.5,
+      "type": "scenario",
+      "prerequisites": [],
+      "expected_concepts": ["known labels", "training on examples", "predicting labels for new data"]
+    },
+    {
+      "id": "q_unsupervised_001",
+      "question": "What makes a learning task unsupervised?",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": [],
+      "expected_concepts": ["no target labels", "discovering structure or patterns"]
+    },
+    {
+      "id": "q_unsupervised_002",
+      "question": "You have customer records without categories. What can an unsupervised method help you discover?",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.5,
+      "type": "scenario",
+      "prerequisites": [],
+      "expected_concepts": ["unlabeled data", "groups or patterns", "no known correct category"]
+    },
+    {
+      "id": "q_classification_001",
+      "question": "What is classification in machine learning? Give an example of a predicted class.",
+      "skill": "classification",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["supervised_learning"],
+      "expected_concepts": ["discrete class label", "labeled examples", "prediction for unseen input"]
+    },
+    {
+      "id": "q_classification_002",
+      "question": "Would predicting a house price be classification? Explain why or why not.",
+      "skill": "classification",
+      "difficulty": 0.6,
+      "type": "comparison",
+      "prerequisites": ["supervised_learning"],
+      "expected_concepts": ["continuous numeric target", "regression versus classification"]
+    },
+    {
+      "id": "q_clustering_001",
+      "question": "How is clustering different from classification?",
+      "skill": "clustering",
+      "difficulty": 0.4,
+      "type": "comparison",
+      "prerequisites": ["unsupervised_learning"],
+      "expected_concepts": ["no class labels for clustering", "grouping by similarity", "labeled classes for classification"]
+    },
+    {
+      "id": "q_clustering_002",
+      "question": "K-means asks you to choose k. Does choosing k make it supervised learning? Explain.",
+      "skill": "clustering",
+      "difficulty": 0.6,
+      "type": "misconception",
+      "prerequisites": ["unsupervised_learning"],
+      "expected_concepts": ["k is number of clusters", "no labeled training targets", "still unsupervised"]
+    }
+  ]
+}

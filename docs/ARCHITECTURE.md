@@ -2,11 +2,13 @@
 
 The planned loop is `question bank → assessment → structured GenAI evaluation → learner model → adaptive selection or teaching → reassessment`.
 
-- **Frontend:** React and TypeScript in `frontend/`, built with Vite. It calls the API through the local Vite proxy or a configured production URL.
-- **API:** Spring Boot in `backend/`. Controllers handle HTTP; future services will own assessment, model updates, selection, and teaching.
-- **Data:** `data/skills.json` defines ML concepts and prerequisites; `data/questions.json` holds reviewed questions.
-- **Generative model gateway:** a prompted API baseline and a fine-tuned Qwen3-1.7B LoRA model share evaluation and teaching contracts. Validate generated evidence before use.
-- **Learner model and adaptive engine:** deterministically update mastery and choose questions using weakness, uncertainty, prerequisites, and repetition.
-- **Teaching:** backend logic selects a hint, example, prerequisite explanation, or misconception correction; the generative model writes it, then the learner is reassessed.
+- **Frontend:** React and TypeScript in `frontend/`. It requests a question, submits a free-form answer, and displays feedback and estimates.
+- **API:** Spring Boot in `backend/`. The assessment controller returns questions without grading rubrics.
+- **Catalog:** `backend/src/main/resources/data/skills.json` defines concepts and prerequisites; `questions.json` contains eight pilot questions and expected concepts.
+- **Generative model gateway:** a configurable OpenAI-compatible chat endpoint grades the answer and generates a hint when the score is below 0.75. The future fine-tuned Qwen3 adapter should use the same contract.
+- **Learner model:** the backend validates model output, updates only the question's target skill, and tracks mastery, uncertainty, and attempts.
+- **Adaptive engine:** it first selects an unanswered question on the same skill after mastery below 0.75, then scores other unanswered questions by weakness, uncertainty, first assessment, and difficulty; prerequisite skills must reach 0.6 mastery.
 
-The current code is only a scaffold. Keep deterministic decisions testable without a model endpoint. See [MODEL_ARCHITECTURE.md](MODEL_ARCHITECTURE.md) for training, contracts, and evaluation, and [HOSTING.md](HOSTING.md) for deployment constraints.
+Assessment state is returned to the browser and sent back with each answer. This avoids relying on Render's ephemeral filesystem for the pilot, but it is not durable or tamper-proof. Add authenticated server-side persistence before real learners or formal studies. The current estimate is a simple running mean of rubric scores, not a calibrated probability of mastery.
+
+See [MODEL_ARCHITECTURE.md](MODEL_ARCHITECTURE.md) for training and evaluation and [HOSTING.md](HOSTING.md) for deployment constraints.
