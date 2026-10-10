@@ -2,6 +2,7 @@ package com.adaptivelearning.catalog;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +48,7 @@ public class CatalogService {
                 throw new IllegalStateException("Invalid or duplicate skill ID");
             }
         }
-        return Map.copyOf(result);
+        return Collections.unmodifiableMap(result);
     }
 
     private Map<String, Question> uniqueQuestions(List<Question> source) {
@@ -62,7 +63,7 @@ public class CatalogService {
                 throw new IllegalStateException("Invalid or duplicate question");
             }
         }
-        return Map.copyOf(result);
+        return Collections.unmodifiableMap(result);
     }
 
     private void validateReferences() {

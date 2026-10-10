@@ -1,5 +1,13 @@
 # Hosting Recommendation
 
+## Decision for the current pilot
+
+Keep the working Cloudflare Workers static frontend and Render Spring Boot API during the dashboard rollout. [Cloudflare static asset requests are free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/). Moving only the frontend would not raise the backend or model-provider request limits. Render's free web service [sleeps after 15 idle minutes and has 750 instance hours per workspace per month](https://render.com/docs/free). A free [Hugging Face Space also sleeps](https://huggingface.co/docs/hub/spaces-overview), so use it for a custom-model demo once inference speed has been measured.
+
+If the team chooses Vercel for its frontend workflow, import this repository with root directory `frontend`, build command `npm run build`, output `dist`, and `VITE_API_BASE_URL=https://adaptive-learning-m8ah.onrender.com`. The SPA rewrite is in `frontend/vercel.json`. Before switching the public URL, set Render's `FRONTEND_ORIGIN` to the exact Vercel origin. [Vercel supports monorepo root directories](https://vercel.com/docs/monorepos).
+
+For a single-origin demo, the Vite build can instead be served by Spring Boot on Render. This removes cross-origin configuration, but the UI will sleep with the API. The real limit to measure is the model endpoint: a submitted answer can trigger both grading and a hint. Track provider quotas, token usage, latency, and cost before migrating hosts. Keep model keys on the backend only.
+
 ## Use these hosts
 
 - **Frontend: Cloudflare Pages.** The React/Vite build is static, and purely static Pages requests are free and unlimited. Set the project root to `frontend`, build command to `npm run build`, output directory to `dist`, and `VITE_API_BASE_URL` to the public API origin.

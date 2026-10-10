@@ -2,7 +2,7 @@
 
 A semester project exploring whether GenAI can assess Machine Learning fundamentals, detect misconceptions, and adapt questions and teaching. The planned loop is **assess → estimate skills → identify gaps → teach → reassess → update**.
 
-The current pilot has eight starter questions across four skills, adaptive question selection, a learner profile, and a configurable generative-model gateway for answer evaluation and hints. Questions and rubrics are examples that need team review before research use. The fine-tuned model described in [docs/MODEL_ARCHITECTURE.md](docs/MODEL_ARCHITECTURE.md) has not been trained yet.
+The current pilot has eight starter questions across four skills, adaptive question selection, a learner profile, and a configurable generative-model gateway for answer evaluation and hints. The dashboard shows the current catalog, assessment, skill map, and insights, and resumes the browser's last assessment. Karishma's 15-skill graph, 33 questions, and 39 misconception labels remain in `*.proposed.json` pending review; they do not affect the live assessment. The fine-tuned model has not been trained yet. See [docs/MODEL_REQUIREMENTS.md](docs/MODEL_REQUIREMENTS.md).
 
 ## Structure
 
@@ -46,7 +46,7 @@ For a local endpoint without a key, leave `MODEL_API_KEY` unset. The gateway req
 
 ## Deployment
 
-The recommended free setup is **Cloudflare Pages for the static frontend** and **Render Docker Web Service for the Spring Boot API**. Configure a separate model provider or inference server. See [docs/HOSTING.md](docs/HOSTING.md) for exact settings and free-tier limits. No service is deployed yet. Keep provider keys out of Git and browser environment variables.
+The current setup is **Cloudflare Workers static assets for the frontend** and **Render Docker Web Service for Spring Boot**. `VITE_API_BASE_URL` points to the Render origin; Render's `FRONTEND_ORIGIN` must match the frontend origin. Vercel deployment is also prepared with `frontend/vercel.json`. See [docs/HOSTING.md](docs/HOSTING.md) for the hosting comparison. Keep provider keys out of Git and browser environment variables.
 
 ## Scope
 
