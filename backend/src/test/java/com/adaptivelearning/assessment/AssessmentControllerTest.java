@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,7 +34,8 @@ class AssessmentControllerTest {
 
     @Test
     void startReturnsQuestionWithoutGradingRubric() throws Exception {
-        mockMvc.perform(post("/api/assessment/start"))
+        String token = registerStudent();
+        mockMvc.perform(post("/api/assessment/start").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.question.id").isNotEmpty())
                 .andExpect(jsonPath("$.question.expectedConcepts").doesNotExist())
@@ -42,19 +44,21 @@ class AssessmentControllerTest {
 
     @Test
     void answerReturnsUpdatedStateAndFollowUpQuestion() throws Exception {
+        String token = registerStudent();
         when(modelGateway.evaluate(any(), any(), any()))
                 .thenReturn(new AnswerEvaluation(0.9, List.of("supervised_learning"),
                         List.of(), List.of(), "The answer distinguishes labels."));
-        String startJson = mockMvc.perform(post("/api/assessment/start"))
+        String startJson = mockMvc.perform(post("/api/assessment/start")
+                        .header("Authorization", "Bearer " + token))
                 .andReturn().getResponse().getContentAsString();
         JsonNode start = mapper.readTree(startJson);
         String questionId = start.path("question").path("id").asText();
         String request = mapper.writeValueAsString(Map.of(
                 "questionId", questionId,
-                "answer", "Labeled versus unlabeled examples",
-                "state", start.path("state")));
+                "answer", "Labeled versus unlabeled examples"));
 
         mockMvc.perform(post("/api/assessment/answer")
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isOk())
@@ -62,5 +66,17 @@ class AssessmentControllerTest {
                 .andExpect(jsonPath("$.state.answeredQuestionIds.length()").value(1))
                 .andExpect(jsonPath("$.question.id").isNotEmpty())
                 .andExpect(jsonPath("$.question.expectedConcepts").doesNotExist());
+    }
+
+    private String registerStudent() throws Exception {
+        String body = mapper.writeValueAsString(Map.of(
+                "email", "learner-" + UUID.randomUUID() + "@example.test",
+                "displayName", "Test Learner",
+                "password", "correct horse battery"));
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return mapper.readTree(response).path("token").asText();
     }
 }
