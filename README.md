@@ -2,7 +2,7 @@
 
 A semester project exploring whether GenAI can assess Machine Learning fundamentals, detect misconceptions, and adapt questions and teaching. The planned loop is **assess → estimate skills → identify gaps → teach → reassess → update**.
 
-The current pilot has eight starter questions across four skills, adaptive question selection, a learner profile, and a configurable generative-model gateway for answer evaluation and hints. The dashboard shows the current catalog, assessment, skill map, and insights, and resumes the browser's last assessment. Karishma's 15-skill graph, 33 questions, and 39 misconception labels remain in `*.proposed.json` pending review; they do not affect the live assessment. The fine-tuned model has not been trained yet. See [docs/MODEL_REQUIREMENTS.md](docs/MODEL_REQUIREMENTS.md).
+The current pilot has eight starter questions across four skills, adaptive question selection, a learner profile, and a configurable generative-model gateway for answer evaluation and hints. The dashboard shows the current catalog, assessment, radar skill map, and insights, and resumes the browser's last assessment. Karishma's 15-skill graph, 33 questions, and 39 misconception labels remain in `*.proposed.json` pending review; they do not affect the live assessment. The fine-tuned model has not been trained yet. See [docs/MODEL_REQUIREMENTS.md](docs/MODEL_REQUIREMENTS.md).
 
 ## Structure
 
