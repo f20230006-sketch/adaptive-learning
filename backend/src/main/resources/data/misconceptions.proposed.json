@@ -1,0 +1,277 @@
+{
+  "misconceptions": [
+    {
+      "id": "mc_ml_basics_hand_written_rules",
+      "skill": "ml_basics",
+      "name": "A model is hand-written rules",
+      "description": "Believes a trained model is a long set of if-else rules a programmer wrote, rather than parameters fitted from examples.",
+      "questions": ["q_ml_basics_001"]
+    },
+    {
+      "id": "mc_ml_basics_supervision_is_a_person",
+      "skill": "ml_basics",
+      "name": "Supervised means a person is watching",
+      "description": "Reads supervised as a human monitoring training, instead of labeled targets supplying the error signal.",
+      "questions": ["q_ml_basics_002", "q_ml_basics_001"]
+    },
+    {
+      "id": "mc_ml_basics_more_data_fixes_anything",
+      "skill": "ml_basics",
+      "name": "More data fixes any problem",
+      "description": "Assumes extra data repairs any failure, including a wrongly chosen target or a mis-specified task.",
+      "questions": []
+    },
+    {
+      "id": "mc_ml_basics_label_is_just_another_column",
+      "skill": "ml_basics",
+      "name": "The label is just another column",
+      "description": "Treats the target as interchangeable with the input columns, so which column is being predicted looks arbitrary.",
+      "questions": ["q_ml_basics_003"]
+    },
+    {
+      "id": "mc_supervised_labels_needed_at_prediction",
+      "skill": "supervised_learning",
+      "name": "Labels are needed at prediction time",
+      "description": "Thinks the target must also be supplied for new inputs, rather than being the thing the model outputs.",
+      "questions": ["q_supervised_003", "q_supervised_002"]
+    },
+    {
+      "id": "mc_supervised_target_used_as_feature",
+      "skill": "supervised_learning",
+      "name": "The target is just another input",
+      "description": "Treats the target as one of the features the model reads, so it is available whenever a prediction is made.",
+      "questions": ["q_supervised_003"]
+    },
+    {
+      "id": "mc_unsupervised_cannot_be_evaluated",
+      "skill": "unsupervised_learning",
+      "name": "Unsupervised output cannot be judged",
+      "description": "Assumes that without labels there is no way at all to assess whether the output is any good.",
+      "questions": []
+    },
+    {
+      "id": "mc_unsupervised_no_choices_to_make",
+      "skill": "unsupervised_learning",
+      "name": "No labels means no decisions",
+      "description": "Believes unsupervised methods need no human choices, overlooking features, distance and the number of groups.",
+      "questions": ["q_unsupervised_002", "q_clustering_002"]
+    },
+    {
+      "id": "mc_preprocessing_is_cosmetic",
+      "skill": "data_preprocessing",
+      "name": "Preparation is optional tidying",
+      "description": "Treats preparation as cosmetic cleanup rather than something that changes what the model is able to learn.",
+      "questions": ["q_data_preprocessing_001"]
+    },
+    {
+      "id": "mc_preprocessing_categories_as_numbers",
+      "skill": "data_preprocessing",
+      "name": "Category codes are numbers",
+      "description": "Encodes categories as 1, 2, 3 and assumes the model may read that order and spacing as meaningful.",
+      "questions": ["q_data_preprocessing_002"]
+    },
+    {
+      "id": "mc_preprocessing_scale_before_split",
+      "skill": "data_preprocessing",
+      "name": "Scale the whole dataset, then split",
+      "description": "Computes scaling statistics over all the data before splitting, leaking test information into training.",
+      "questions": ["q_train_test_validation_003"]
+    },
+    {
+      "id": "mc_split_training_score_is_performance",
+      "skill": "train_test_validation",
+      "name": "Training accuracy is performance",
+      "description": "Reports the score on training data as the model's expected performance on new data.",
+      "questions": ["q_train_test_validation_001"]
+    },
+    {
+      "id": "mc_split_test_set_reusable",
+      "skill": "train_test_validation",
+      "name": "The test set can be reused for tuning",
+      "description": "Tunes repeatedly against the test set and still reports that score as an unseen-data estimate.",
+      "questions": ["q_train_test_validation_002"]
+    },
+    {
+      "id": "mc_split_validation_equals_test",
+      "skill": "train_test_validation",
+      "name": "Validation and test are the same thing",
+      "description": "Sees no purpose in a third split, conflating choosing a model with estimating its final performance.",
+      "questions": ["q_train_test_validation_002"]
+    },
+    {
+      "id": "mc_linear_regression_predicts_categories",
+      "skill": "linear_regression",
+      "name": "Regression predicts categories",
+      "description": "Expects a class label from a model whose output is a continuous quantity.",
+      "questions": ["q_linear_regression_001", "q_classification_002"]
+    },
+    {
+      "id": "mc_linear_regression_coefficient_is_cause",
+      "skill": "linear_regression",
+      "name": "A coefficient proves causation",
+      "description": "Reads a fitted coefficient as the causal effect of changing that feature, ignoring units and confounding.",
+      "questions": ["q_linear_regression_002"]
+    },
+    {
+      "id": "mc_gradient_descent_always_global",
+      "skill": "gradient_descent",
+      "name": "Descent always finds the best answer",
+      "description": "Assumes the procedure returns the globally best parameters regardless of the loss surface or starting point.",
+      "questions": ["q_gradient_descent_001"]
+    },
+    {
+      "id": "mc_gradient_descent_rate_is_speed",
+      "skill": "gradient_descent",
+      "name": "A larger learning rate just trains faster",
+      "description": "Treats step size as a pure speed setting, missing overshoot and divergence.",
+      "questions": ["q_gradient_descent_002"]
+    },
+    {
+      "id": "mc_gradient_descent_loss_is_the_metric",
+      "skill": "gradient_descent",
+      "name": "Loss and accuracy are the same",
+      "description": "Reads the quantity being minimized as the metric the model is evaluated on.",
+      "questions": []
+    },
+    {
+      "id": "mc_overfitting_caused_by_too_much_data",
+      "skill": "overfitting_regularization",
+      "name": "Overfitting is caused by too much data",
+      "description": "Blames dataset size rather than model capacity relative to the signal available.",
+      "questions": ["q_overfitting_regularization_001"]
+    },
+    {
+      "id": "mc_overfitting_lower_training_error_better",
+      "skill": "overfitting_regularization",
+      "name": "Lower training error is always better",
+      "description": "Reads a falling training curve as progress without checking held-out performance.",
+      "questions": ["q_overfitting_regularization_001", "q_decision_trees_002"]
+    },
+    {
+      "id": "mc_regularization_only_hurts",
+      "skill": "overfitting_regularization",
+      "name": "Regularization just makes the model worse",
+      "description": "Sees the deliberately poorer training fit as a pure loss, missing the gain on unseen data.",
+      "questions": ["q_overfitting_regularization_002"]
+    },
+    {
+      "id": "mc_classification_any_prediction_counts",
+      "skill": "classification",
+      "name": "Any prediction is classification",
+      "description": "Calls predicting a numeric quantity classification, since something is being predicted.",
+      "questions": ["q_classification_002"]
+    },
+    {
+      "id": "mc_classification_must_be_binary",
+      "skill": "classification",
+      "name": "Classification means two classes",
+      "description": "Assumes classification is inherently a yes/no task and cannot handle more than two classes.",
+      "questions": ["q_classification_001"]
+    },
+    {
+      "id": "mc_logistic_outputs_a_quantity",
+      "skill": "logistic_regression",
+      "name": "Logistic regression predicts a quantity",
+      "description": "Takes the name literally and expects a continuous target rather than a class probability.",
+      "questions": ["q_logistic_regression_001"]
+    },
+    {
+      "id": "mc_logistic_threshold_is_fixed",
+      "skill": "logistic_regression",
+      "name": "0.5 is the only threshold",
+      "description": "Believes the decision cut-off is a fixed part of the model rather than a choice that can be moved.",
+      "questions": ["q_logistic_regression_001", "q_classification_metrics_002"]
+    },
+    {
+      "id": "mc_logistic_line_and_round",
+      "skill": "logistic_regression",
+      "name": "Fit a line to 0/1 and round",
+      "description": "Thinks a straight-line fit to a 0/1 target with rounding is equivalent to logistic regression.",
+      "questions": ["q_logistic_regression_002"]
+    },
+    {
+      "id": "mc_neural_depth_without_nonlinearity",
+      "skill": "neural_network_basics",
+      "name": "Depth alone adds power",
+      "description": "Believes stacking more layers of weights increases what the model can express even without activations.",
+      "questions": ["q_neural_network_basics_002"]
+    },
+    {
+      "id": "mc_neural_literal_brain",
+      "skill": "neural_network_basics",
+      "name": "Units work like brain cells",
+      "description": "Takes the biological analogy as a mechanism rather than a loose metaphor for a weighted sum and an activation.",
+      "questions": []
+    },
+    {
+      "id": "mc_metrics_accuracy_is_enough",
+      "skill": "classification_metrics",
+      "name": "High accuracy means a good model",
+      "description": "Reads accuracy without reference to how balanced the classes are.",
+      "questions": ["q_classification_metrics_001"]
+    },
+    {
+      "id": "mc_metrics_precision_recall_swapped",
+      "skill": "classification_metrics",
+      "name": "Precision and recall swapped",
+      "description": "Mixes up which denominator each uses, predicted positives against actual positives.",
+      "questions": ["q_classification_metrics_002"]
+    },
+    {
+      "id": "mc_metrics_both_maximised_freely",
+      "skill": "classification_metrics",
+      "name": "Precision and recall can both be maximised",
+      "description": "Misses that moving the decision threshold trades one against the other.",
+      "questions": ["q_classification_metrics_002", "q_classification_metrics_001"]
+    },
+    {
+      "id": "mc_tree_pure_leaves_are_ideal",
+      "skill": "decision_trees",
+      "name": "Pure leaves mean a perfect tree",
+      "description": "Reads 100% training purity as model quality rather than as memorization.",
+      "questions": ["q_decision_trees_002"]
+    },
+    {
+      "id": "mc_tree_splits_chosen_globally",
+      "skill": "decision_trees",
+      "name": "A tree finds the best overall rule set",
+      "description": "Assumes the splits are chosen jointly and optimally, rather than greedily one at a time.",
+      "questions": ["q_decision_trees_003"]
+    },
+    {
+      "id": "mc_clustering_k_implies_supervised",
+      "skill": "clustering",
+      "name": "Choosing the number of groups makes it supervised",
+      "description": "Treats the supplied number of clusters as if it were labeled training data.",
+      "questions": ["q_clustering_002"]
+    },
+    {
+      "id": "mc_clustering_clusters_are_classes",
+      "skill": "clustering",
+      "name": "Clusters are classes",
+      "description": "Expects clusters to line up with meaningful predefined categories that already have names.",
+      "questions": ["q_clustering_001"]
+    },
+    {
+      "id": "mc_clustering_one_true_grouping",
+      "skill": "clustering",
+      "name": "There is one correct clustering",
+      "description": "Assumes a dataset has a single right grouping, independent of the features and method chosen.",
+      "questions": ["q_clustering_001", "q_unsupervised_002"]
+    },
+    {
+      "id": "mc_dimred_is_feature_selection",
+      "skill": "dimensionality_reduction",
+      "name": "Reduction just drops columns",
+      "description": "Equates producing components with keeping a subset of the original features.",
+      "questions": ["q_dimensionality_reduction_002"]
+    },
+    {
+      "id": "mc_dimred_is_lossless",
+      "skill": "dimensionality_reduction",
+      "name": "Reduction loses nothing",
+      "description": "Believes fewer dimensions can always be had without discarding any information.",
+      "questions": ["q_dimensionality_reduction_001"]
+    }
+  ]
+}

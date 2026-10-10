@@ -1,0 +1,19 @@
+{
+  "skills": [
+    {"id": "ml_basics", "name": "Machine Learning Basics", "prerequisites": []},
+    {"id": "data_preprocessing", "name": "Data Preprocessing", "prerequisites": ["ml_basics"]},
+    {"id": "supervised_learning", "name": "Supervised Learning", "prerequisites": ["ml_basics"]},
+    {"id": "unsupervised_learning", "name": "Unsupervised Learning", "prerequisites": ["ml_basics"]},
+    {"id": "train_test_validation", "name": "Train, Validation, and Test Splits", "prerequisites": ["supervised_learning"]},
+    {"id": "linear_regression", "name": "Linear Regression", "prerequisites": ["supervised_learning"]},
+    {"id": "gradient_descent", "name": "Gradient Descent", "prerequisites": ["linear_regression"]},
+    {"id": "overfitting_regularization", "name": "Overfitting and Regularization", "prerequisites": ["train_test_validation", "linear_regression"]},
+    {"id": "classification", "name": "Classification", "prerequisites": ["supervised_learning"]},
+    {"id": "logistic_regression", "name": "Logistic Regression", "prerequisites": ["classification"]},
+    {"id": "classification_metrics", "name": "Classification Metrics", "prerequisites": ["classification", "train_test_validation"]},
+    {"id": "decision_trees", "name": "Decision Trees", "prerequisites": ["classification"]},
+    {"id": "clustering", "name": "Clustering", "prerequisites": ["unsupervised_learning"]},
+    {"id": "dimensionality_reduction", "name": "Dimensionality Reduction", "prerequisites": ["unsupervised_learning", "data_preprocessing"]},
+    {"id": "neural_network_basics", "name": "Neural Network Basics", "prerequisites": ["logistic_regression"]}
+  ]
+}
