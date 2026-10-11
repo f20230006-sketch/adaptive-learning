@@ -31,3 +31,5 @@ FRONTEND_ORIGIN=https://<frontend-host>
 Do not use the Supabase API URL or anon key as `JDBC_DATABASE_URL`. Do not put any of these values in Cloudflare Workers frontend variables. The only frontend build variable is `VITE_API_BASE_URL=https://<backend-host>`.
 
 The backend creates its tables from `backend/src/main/resources/schema.sql` at startup. H2 is the local default and is **not durable**. Confirm a successful database connection in Render logs before deploying the account frontend. Keep the admin password in Render secrets, not Git or chat messages.
+
+For manual deploys, Render starts a new instance while the old one may continue serving traffic. A successful response from the old instance does not prove the new instance connected to Postgres. The new instance retries its first database connection for up to 60 seconds; `/api/health` also checks the database. If a deploy still ends with `EOFException` during PostgreSQL authentication, inspect Supabase **Pooler Logs** at the same timestamp and recheck the Session pooler host, port, username, and password. A persistent authentication failure cannot be fixed by retrying.
