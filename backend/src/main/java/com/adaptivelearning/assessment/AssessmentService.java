@@ -1,15 +1,18 @@
 package com.adaptivelearning.assessment;
 
 import com.adaptivelearning.catalog.CatalogService;
+import com.adaptivelearning.catalog.Misconception;
 import com.adaptivelearning.catalog.Question;
 import com.adaptivelearning.catalog.Skill;
 import com.adaptivelearning.model.ModelGateway;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -71,8 +74,11 @@ public class AssessmentService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Answer the current question first");
         }
 
-        AnswerEvaluation evaluation = modelGateway.evaluate(question, answer, state.skills().keySet());
-        validateEvaluation(evaluation, state);
+        Set<String> allowedSkillIds = skillWithPrerequisites(question.skill());
+        List<Misconception> allowedMisconceptions = catalog.misconceptionsFor(question);
+        AnswerEvaluation evaluation =
+                modelGateway.evaluate(question, answer, allowedSkillIds, allowedMisconceptions);
+        validateEvaluation(evaluation, state, allowedMisconceptions);
         Map<String, SkillProgress> updatedSkills = new HashMap<>(state.skills());
         updatedSkills.put(question.skill(),
                 state.skills().get(question.skill()).withScore(evaluation.correctness()));
@@ -112,7 +118,43 @@ public class AssessmentService {
         }
     }
 
-    private void validateEvaluation(AnswerEvaluation evaluation, AssessmentState state) {
+    /**
+     * The grader is told to judge the target skill, so it is shown that skill and the skills it
+     * builds on, never the learner's whole profile.
+     */
+    private Set<String> skillWithPrerequisites(String skillId) {
+        Map<String, Skill> byId = new HashMap<>();
+        for (Skill skill : catalog.skills()) {
+            byId.put(skill.id(), skill);
+        }
+        Set<String> collected = new LinkedHashSet<>();
+        collectSkill(byId, skillId, collected);
+        return Set.copyOf(collected);
+    }
+
+    private void collectSkill(Map<String, Skill> byId, String skillId, Set<String> collected) {
+        if (!collected.add(skillId)) {
+            return;
+        }
+        Skill skill = byId.get(skillId);
+        if (skill == null) {
+            return;
+        }
+        for (String prerequisite : skill.prerequisites()) {
+            collectSkill(byId, prerequisite, collected);
+        }
+    }
+
+    private void validateEvaluation(AnswerEvaluation evaluation, AssessmentState state,
+            List<Misconception> allowedMisconceptions) {
+        Set<String> allowedMisconceptionIds = new LinkedHashSet<>();
+        for (Misconception misconception : allowedMisconceptions) {
+            allowedMisconceptionIds.add(misconception.id());
+        }
+        if (evaluation != null && evaluation.misconceptions() != null
+                && !allowedMisconceptionIds.containsAll(evaluation.misconceptions())) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Model returned invalid evaluation");
+        }
         if (evaluation == null || evaluation.correctness() == null
                 || !Double.isFinite(evaluation.correctness())
                 || evaluation.correctness() < 0 || evaluation.correctness() > 1

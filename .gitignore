@@ -6,3 +6,11 @@ frontend/dist/
 .idea/
 *.iml
 .DS_Store
+
+# dataset: generated annotator export, not committed
+dataset/labelling_sheet.csv
+
+# python bytecode
+__pycache__/
+*.pyc
+dataset/humanize_sheet.csv

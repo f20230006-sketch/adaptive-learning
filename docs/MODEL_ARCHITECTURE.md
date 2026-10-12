@@ -34,7 +34,7 @@ The model **interprets and generates language**. Spring Boot owns state changes,
   "correctness": 0.4,
   "skills_demonstrated": ["clustering"],
   "skills_missing": ["supervised_learning"],
-  "misconceptions": ["labels_vs_cluster_count"],
+  "misconceptions": ["mc_clustering_k_implies_supervised"],
   "evidence": "The answer treats the number of clusters as labeled data."
 }
 ```

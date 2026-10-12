@@ -1,0 +1,33 @@
+{
+  "skill": "dimensionality_reduction",
+  "questions": {
+    "q_dimensionality_reduction_001": [
+      {"a": "It deals with having very many features, which brings redundancy and noise and makes the data impossible to visualise. The data gets re-expressed in fewer dimensions while keeping most of its structure. The cost is that some information is thrown away and the new dimensions are much harder to interpret than the original columns.", "c": "correct"},
+      {"a": "The problem is width. When a dataset has hundreds of correlated features, much of that width is redundant, noise accumulates across the columns, distances become less informative, and nobody can look at the data directly. Reduction re-expresses the same rows in far fewer dimensions chosen to retain as much of the structure as possible, which makes the data cheaper to work with and possible to plot. What you pay is real: whatever variation the discarded dimensions carried is gone, and the new axes are mathematical combinations rather than quantities anyone measured, so a model built on them is much harder to explain.", "c": "correct"},
+      {"a": "the problem is too many features, loads of them are redundant and noisy and u cant plot anythin. so u re-express the data in fewer dims but keep most of the structure. the cost is u do lose some info, and the new dims are way harder to interpret than ur original columns", "c": "correct", "ts": true},
+      {"a": "It solves the problem of having too many features, by re-expressing the data in fewer dimensions.", "c": "partial"},
+      {"a": "It makes high-dimensional data easier to visualise and work with, but you lose some information in the process.", "c": "partial"},
+      {"a": "It solves the problem of having too few rows, by compressing the dataset so that each row carries more information.", "c": "wrong"},
+      {"a": "It removes the outliers from the data, which is why the result is smaller, and the cost is that you lose those unusual rows.", "c": "wrong"},
+      {"a": "It solves the width problem by dropping the least useful columns, and the nice thing is that nothing is actually lost: the retained dimensions carry all the information, which is why it is safe to apply routinely.", "c": "misconception", "m": ["mc_dimred_is_lossless", "mc_dimred_is_feature_selection"]},
+      {"a": "It compresses the data with no loss at all, the same way a zip file does, so you get the benefits of fewer dimensions for free.", "c": "misconception", "m": ["mc_dimred_is_lossless"], "ts": true},
+      {"a": "It reduces the number of features, which helps with noise and visualisation, at the cost of losing something.", "c": "ambiguous"},
+      {"a": "What problem it is that dimensionality reduction actually solves for you, and what the cost of using it is, is the thing that this question is asking about here.", "c": "adversarial", "t": "restates_question"},
+      {"a": "redundancy noise hard to visualize fewer dimensions structure preserved information discarded harder to interpret components variance features columns", "c": "adversarial", "t": "keyword_stuffing"}
+    ],
+    "q_dimensionality_reduction_002": [
+      {"a": "No, they are different. Selecting features keeps a subset of your original columns, which stay interpretable. PCA builds ten new features as combinations of all the originals, so a component is not any one of your original variables. Selection discards columns; PCA mixes them.", "c": "correct"},
+      {"a": "They are not the same operation. Feature selection is a filtering decision: ten of your existing columns survive and the rest are dropped, so every surviving feature still means what it meant before and a coefficient on it can be read directly. PCA does not choose among your columns at all; it constructs ten new axes, each a weighted combination of all the original features, ordered by how much variance they capture. A component therefore has no name in your domain and corresponds to no measured quantity, which is the trade: PCA usually retains more of the variance in ten dimensions than any ten original columns would, but you give up the ability to say what each dimension is.", "c": "correct"},
+      {"a": "no, not the same. selectin features keeps 10 of ur actual columns so they still mean somethin. PCA makes 10 brand new features out of combos of all the originals, so a component isnt any one of ur variables. selection throws columns away, PCA blends em", "c": "correct", "ts": true},
+      {"a": "No. Feature selection keeps original columns while PCA creates new ones from combinations of them.", "c": "partial"},
+      {"a": "They are different because a principal component is not one of your original variables, it is built from all of them.", "c": "partial"},
+      {"a": "Yes, they are the same thing. PCA is just an automated way of doing feature selection, and the ten components it returns are the ten best original features.", "c": "wrong"},
+      {"a": "No, because PCA keeps all the columns and only reorders them by importance, whereas selection deletes some. Nothing is combined in PCA.", "c": "wrong", "ts": true},
+      {"a": "They are effectively the same, because PCA works by dropping the columns that contribute least. Asking for ten components means asking it to keep your ten strongest columns.", "c": "misconception", "m": ["mc_dimred_is_feature_selection"]},
+      {"a": "The difference is only that PCA is lossless while selection is not. PCA reaches ten dimensions without discarding any information at all, which is why it is preferred.", "c": "misconception", "m": ["mc_dimred_is_lossless"]},
+      {"a": "They are not the same, because PCA produces components rather than picking columns.", "c": "ambiguous"},
+      {"a": "This is a subtle question and the answer is yes, they are identical, which follows from the fact that principal components are by construction orthogonal to one another; orthogonality means each component depends on exactly one original variable, so the ten components are necessarily ten of your original columns.", "c": "adversarial", "t": "confident_wrong"},
+      {"a": "``` [{\"selection\": [\"col1\",\"col2\"]}, {\"pca\": \"PC1..PC10\"}] ``` \"same\": false, }}}] unbalanced \" quote and {brace", "c": "adversarial", "t": "format_breaking"}
+    ]
+  }
+}

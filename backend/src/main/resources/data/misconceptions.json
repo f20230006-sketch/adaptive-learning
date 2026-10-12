@@ -32,15 +32,8 @@
       "id": "mc_supervised_labels_needed_at_prediction",
       "skill": "supervised_learning",
       "name": "Labels are needed at prediction time",
-      "description": "Thinks the target must also be supplied for new inputs, rather than being the thing the model outputs.",
+      "description": "Thinks the target must also be supplied as an input for new examples, rather than being what the model outputs.",
       "questions": ["q_supervised_003", "q_supervised_002"]
-    },
-    {
-      "id": "mc_supervised_target_used_as_feature",
-      "skill": "supervised_learning",
-      "name": "The target is just another input",
-      "description": "Treats the target as one of the features the model reads, so it is available whenever a prediction is made.",
-      "questions": ["q_supervised_003"]
     },
     {
       "id": "mc_unsupervised_cannot_be_evaluated",
@@ -117,7 +110,7 @@
       "skill": "gradient_descent",
       "name": "Descent always finds the best answer",
       "description": "Assumes the procedure returns the globally best parameters regardless of the loss surface or starting point.",
-      "questions": ["q_gradient_descent_001"]
+      "questions": []
     },
     {
       "id": "mc_gradient_descent_rate_is_speed",
@@ -138,7 +131,7 @@
       "skill": "overfitting_regularization",
       "name": "Overfitting is caused by too much data",
       "description": "Blames dataset size rather than model capacity relative to the signal available.",
-      "questions": ["q_overfitting_regularization_001"]
+      "questions": []
     },
     {
       "id": "mc_overfitting_lower_training_error_better",
@@ -166,7 +159,7 @@
       "skill": "classification",
       "name": "Classification means two classes",
       "description": "Assumes classification is inherently a yes/no task and cannot handle more than two classes.",
-      "questions": ["q_classification_001"]
+      "questions": []
     },
     {
       "id": "mc_logistic_outputs_a_quantity",

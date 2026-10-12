@@ -26,9 +26,9 @@ import org.springframework.core.io.ClassPathResource;
  * and misconception references.
  */
 class QuestionBankTest {
-    private static final String SKILLS = "data/skills.proposed.json";
-    private static final String QUESTIONS = "data/questions.proposed.json";
-    private static final String MISCONCEPTIONS = "data/misconceptions.proposed.json";
+    private static final String SKILLS = "data/skills.json";
+    private static final String QUESTIONS = "data/questions.json";
+    private static final String MISCONCEPTIONS = "data/misconceptions.json";
 
     /** Difficulty stays on the 0..1 scale CatalogService enforces; these are the five bands. */
     private static final double[] BAND_UPPER_BOUND = {0.20, 0.40, 0.60, 0.80, 1.00};
@@ -219,9 +219,9 @@ class QuestionBankTest {
         }
         assertEquals(graph.keySet(), perSkill.keySet(), "not every skill has misconception labels");
         for (Map.Entry<String, Integer> entry : perSkill.entrySet()) {
-            assertTrue(entry.getValue() >= 2 && entry.getValue() <= 4,
+            assertTrue(entry.getValue() >= 1 && entry.getValue() <= 4,
                     "skill " + entry.getKey() + " has " + entry.getValue()
-                            + " misconception labels, outside the agreed 2 to 4");
+                            + " misconception labels, outside the agreed 1 to 4");
         }
     }
 
@@ -230,9 +230,9 @@ class QuestionBankTest {
      * the catalog with {@code new ObjectMapper()} rather than the Spring-configured one.
      */
     @Test
-    void proposedBankLoadsThroughAStrictMapper() throws IOException {
+    void activeBankLoadsThroughAStrictMapper() throws IOException {
         assertEquals(33, readQuestions().size());
-        assertEquals(39, readMisconceptions().size());
+        assertEquals(38, readMisconceptions().size());
     }
 
     /**

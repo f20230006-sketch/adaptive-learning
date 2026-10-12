@@ -1,14 +1,19 @@
 package com.adaptivelearning.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.adaptivelearning.assessment.AnswerEvaluation;
+import com.adaptivelearning.catalog.Misconception;
 import com.adaptivelearning.catalog.Question;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,16 +21,107 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class ChatCompletionsModelGatewayTest {
+    private static final Question QUESTION = new Question("q_clustering_002",
+            "Does choosing the number of groups make the method supervised?",
+            "clustering", 0.6, "misconception", List.of("ml_basics", "unsupervised_learning"),
+            List.of("the number of groups is a setting, not a label"));
+    private static final List<Misconception> ALLOWED = List.of(
+            new Misconception("mc_clustering_k_implies_supervised", "clustering",
+                    "Choosing the number of groups makes it supervised",
+                    "Treats the supplied number of clusters as if it were labeled training data.",
+                    List.of("q_clustering_002")));
+
     @Test
     void parsesAssessmentAndHintFromChatEndpoint() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         AtomicInteger requests = new AtomicInteger();
+        List<String> bodies = new ArrayList<>();
+        HttpServer server = stubEndpoint(mapper, requests, bodies);
+        try {
+            ChatCompletionsModelGateway gateway = gatewayFor(mapper, server, false);
+
+            AnswerEvaluation evaluation = gateway.evaluate(QUESTION,
+                    "Clusters use labels", Set.of("clustering"), ALLOWED);
+            String hint = gateway.generateHint(QUESTION, "Clusters use labels", evaluation);
+
+            assertEquals(0.4, evaluation.correctness());
+            assertEquals(List.of("clustering"), evaluation.skillsMissing());
+            assertEquals(List.of("mc_clustering_k_implies_supervised"), evaluation.misconceptions());
+            assertEquals("Think about whether examples have class labels.", hint);
+            assertEquals(2, requests.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void requestCarriesAllowedMisconceptionsAndDeterministicDecoding() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicInteger requests = new AtomicInteger();
+        List<String> bodies = new ArrayList<>();
+        HttpServer server = stubEndpoint(mapper, requests, bodies);
+        try {
+            gatewayFor(mapper, server, false)
+                    .evaluate(QUESTION, "Clusters use labels", Set.of("clustering"), ALLOWED);
+
+            JsonNode payload = mapper.readTree(bodies.get(0));
+            assertEquals(0, payload.path("temperature").asInt(-1));
+            assertFalse(payload.has("response_format"),
+                    "JSON mode is off by default, so no response_format should be sent");
+
+            JsonNode input = mapper.readTree(payload.path("messages").path(1).path("content").asText());
+            JsonNode offered = input.path("allowed_misconceptions");
+            assertEquals(1, offered.size());
+            assertEquals("mc_clustering_k_implies_supervised", offered.path(0).path("id").asText());
+            assertEquals("Choosing the number of groups makes it supervised",
+                    offered.path(0).path("name").asText());
+            assertTrue(offered.path(0).path("description").asText().contains("labeled training data"));
+            assertTrue(offered.path(0).path("questions").isMissingNode(),
+                    "the internal question links should not be sent to the grader");
+            assertEquals(ChatCompletionsModelGateway.PROMPT_VERSION,
+                    input.path("prompt_version").asText());
+            assertEquals(List.of("clustering"),
+                    mapper.convertValue(input.path("allowed_skill_ids"), List.class));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void jsonModeAddsResponseFormatOnlyWhenEnabled() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicInteger requests = new AtomicInteger();
+        List<String> bodies = new ArrayList<>();
+        HttpServer server = stubEndpoint(mapper, requests, bodies);
+        try {
+            gatewayFor(mapper, server, true)
+                    .evaluate(QUESTION, "Clusters use labels", Set.of("clustering"), ALLOWED);
+
+            JsonNode payload = mapper.readTree(bodies.get(0));
+            assertEquals("json_object", payload.path("response_format").path("type").asText());
+            assertEquals(0, payload.path("temperature").asInt(-1));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private ChatCompletionsModelGateway gatewayFor(
+            ObjectMapper mapper, HttpServer server, boolean jsonMode) {
+        return new ChatCompletionsModelGateway(mapper,
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions",
+                "", "test-model", jsonMode);
+    }
+
+    private HttpServer stubEndpoint(ObjectMapper mapper, AtomicInteger requests, List<String> bodies)
+            throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
             int requestNumber = requests.incrementAndGet();
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String content = requestNumber == 1
                     ? "{\"correctness\":0.4,\"skills_demonstrated\":[],"
-                    + "\"skills_missing\":[\"clustering\"],\"misconceptions\":[],"
+                    + "\"skills_missing\":[\"clustering\"],"
+                    + "\"misconceptions\":[\"mc_clustering_k_implies_supervised\"],"
                     + "\"evidence\":\"Missing the role of labels.\"}"
                     : "{\"hint\":\"Think about whether examples have class labels.\"}";
             byte[] body = responseBody(mapper, content).getBytes(StandardCharsets.UTF_8);
@@ -36,26 +132,7 @@ class ChatCompletionsModelGatewayTest {
             }
         });
         server.start();
-        try {
-            ChatCompletionsModelGateway gateway = new ChatCompletionsModelGateway(
-                    mapper,
-                    "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions",
-                    "", "test-model");
-            Question question = new Question("q_clustering_001", "Explain clustering",
-                    "clustering", 0.4, "conceptual", List.of(),
-                    List.of("groups without labels"));
-
-            AnswerEvaluation evaluation = gateway.evaluate(question,
-                    "Clusters use labels", Set.of("clustering"));
-            String hint = gateway.generateHint(question, "Clusters use labels", evaluation);
-
-            assertEquals(0.4, evaluation.correctness());
-            assertEquals(List.of("clustering"), evaluation.skillsMissing());
-            assertEquals("Think about whether examples have class labels.", hint);
-            assertEquals(2, requests.get());
-        } finally {
-            server.stop(0);
-        }
+        return server;
     }
 
     private static String responseBody(ObjectMapper mapper, String content) throws IOException {

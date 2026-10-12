@@ -2,6 +2,7 @@ package com.adaptivelearning.catalog;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 public class CatalogService {
     private final Map<String, Skill> skills;
     private final Map<String, Question> questions;
+    private final Map<String, Misconception> misconceptions;
 
     public CatalogService(ObjectMapper mapper) {
         try {
@@ -19,8 +21,12 @@ public class CatalogService {
                     new ClassPathResource("data/skills.json").getInputStream(), SkillFile.class).skills();
             List<Question> loadedQuestions = mapper.readValue(
                     new ClassPathResource("data/questions.json").getInputStream(), QuestionFile.class).questions();
+            List<Misconception> loadedMisconceptions = mapper.readValue(
+                    new ClassPathResource("data/misconceptions.json").getInputStream(),
+                    MisconceptionFile.class).misconceptions();
             skills = uniqueSkills(loadedSkills);
             questions = uniqueQuestions(loadedQuestions);
+            misconceptions = uniqueMisconceptions(loadedMisconceptions);
             validateReferences();
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot load assessment catalog", exception);
@@ -37,6 +43,28 @@ public class CatalogService {
 
     public Question question(String id) {
         return questions.get(id);
+    }
+
+    public List<Misconception> misconceptions() {
+        return List.copyOf(misconceptions.values());
+    }
+
+    /**
+     * The labels a learner could plausibly show on this question: every label for the target
+     * skill, plus labels from other skills that were explicitly linked to this question.
+     */
+    public List<Misconception> misconceptionsFor(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<Misconception> result = new ArrayList<>();
+        for (Misconception misconception : misconceptions.values()) {
+            if (misconception.skill().equals(question.skill())
+                    || misconception.questions().contains(question.id())) {
+                result.add(misconception);
+            }
+        }
+        return List.copyOf(result);
     }
 
     private Map<String, Skill> uniqueSkills(List<Skill> source) {
@@ -65,6 +93,20 @@ public class CatalogService {
         return Map.copyOf(result);
     }
 
+    private Map<String, Misconception> uniqueMisconceptions(List<Misconception> source) {
+        Map<String, Misconception> result = new LinkedHashMap<>();
+        for (Misconception misconception : source) {
+            if (misconception.id() == null || misconception.id().isBlank()
+                    || misconception.name() == null || misconception.name().isBlank()
+                    || misconception.description() == null || misconception.description().isBlank()
+                    || misconception.questions() == null
+                    || result.putIfAbsent(misconception.id(), misconception) != null) {
+                throw new IllegalStateException("Invalid or duplicate misconception");
+            }
+        }
+        return Map.copyOf(result);
+    }
+
     private void validateReferences() {
         for (Skill skill : skills.values()) {
             if (!skills.keySet().containsAll(skill.prerequisites())) {
@@ -77,8 +119,15 @@ public class CatalogService {
                 throw new IllegalStateException("Unknown skill in question " + question.id());
             }
         }
+        for (Misconception misconception : misconceptions.values()) {
+            if (!skills.containsKey(misconception.skill())
+                    || !questions.keySet().containsAll(misconception.questions())) {
+                throw new IllegalStateException("Unknown reference in misconception " + misconception.id());
+            }
+        }
     }
 
     private record SkillFile(List<Skill> skills) {}
     private record QuestionFile(List<Question> questions) {}
+    private record MisconceptionFile(List<Misconception> misconceptions) {}
 }

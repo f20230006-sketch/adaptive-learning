@@ -42,7 +42,7 @@ class AssessmentControllerTest {
 
     @Test
     void answerReturnsUpdatedStateAndFollowUpQuestion() throws Exception {
-        when(modelGateway.evaluate(any(), any(), any()))
+        when(modelGateway.evaluate(any(), any(), any(), any()))
                 .thenReturn(new AnswerEvaluation(0.9, List.of("supervised_learning"),
                         List.of(), List.of(), "The answer distinguishes labels."));
         String startJson = mockMvc.perform(post("/api/assessment/start"))

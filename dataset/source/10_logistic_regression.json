@@ -1,0 +1,33 @@
+{
+  "skill": "logistic_regression",
+  "questions": {
+    "q_logistic_regression_001": [
+      {"a": "It outputs a probability between 0 and 1. A weighted sum of the features is computed and then squashed into that range by the logistic function. To get a class you compare the probability against a threshold, and that threshold is a choice you make rather than part of the fitted model.", "c": "correct"},
+      {"a": "Despite the name the output is not a quantity on an open scale, it is a probability confined to the interval from 0 to 1. Internally the features are combined linearly, exactly as in linear regression, and the resulting number is then passed through the logistic function, which compresses the whole real line into that interval. Turning this into a class is a separate step: pick a cut-off, commonly 0.5, and call anything above it the positive class. That cut-off is not learned during fitting and can be moved afterwards to trade false positives against false negatives, which matters when the two errors have different costs.", "c": "correct"},
+      {"a": "it gives u a probability, between 0 and 1. it does a weighted sum of the features then squashes it with the sigmoid so it lands in that range. then u pick a threshold to turn it into a class, and that threshold is ur choice, its not baked into the model", "c": "correct"},
+      {"a": "It outputs a probability between 0 and 1, and you apply a threshold of 0.5 to get the class.", "c": "partial"},
+      {"a": "A linear combination of the features is passed through the sigmoid function so the result sits between 0 and 1, and that is read as the chance of the positive class.", "c": "partial"},
+      {"a": "It outputs the class directly, with no number in between. The name is just historical.", "c": "wrong"},
+      {"a": "It outputs the distance of the point from the decision boundary, and you take the sign of that distance to get the class.", "c": "wrong"},
+      {"a": "It outputs a continuous quantity like any regression, so you read it as the predicted value on the original scale. The name tells you it is predicting an amount rather than a class.", "c": "misconception", "m": ["mc_logistic_outputs_a_quantity"]},
+      {"a": "It outputs a probability and the model then applies 0.5 to get the class. The 0.5 is part of the model and cannot be changed, which is why logistic regression is unsuitable when one error matters more than the other.", "c": "misconception", "m": ["mc_logistic_threshold_is_fixed"]},
+      {"a": "It gives a probability and you turn that into a class.", "c": "ambiguous"},
+      {"a": "probability between 0 and 1 weighted sum squashed sigmoid logistic function threshold class choice not fixed decision boundary odds log odds", "c": "adversarial", "t": "keyword_stuffing"},
+      {"a": "Logistic regression outputs a probability, and that probability is itself the class, because in binary problems the class and its probability are the same object expressed in different units. There is therefore no thresholding step at all; practitioners who mention one are describing an older variant of the method.", "c": "adversarial", "t": "confident_wrong"}
+    ],
+    "q_logistic_regression_002": [
+      {"a": "A straight line is unbounded, so it will predict values below 0 and above 1, and those cannot be read as probabilities at all. Logistic regression passes the linear combination through the logistic function so the output is always inside the valid range, and it is fitted with a loss designed for probabilities rather than squared error.", "c": "correct"},
+      {"a": "Rounding a straight-line fit fails for a few linked reasons. The line has no bounds, so for extreme feature values it returns 1.7 or minus 0.4, numbers that are meaningless as probabilities and that squared error nevertheless treats as ordinary residuals to be reduced. The fit also gets dragged around by points far from the boundary, because squared error punishes being confidently right. Logistic regression keeps the linear combination but pushes it through the logistic function, guaranteeing an output in the unit interval, and it replaces squared error with a likelihood-based loss that is appropriate for probabilities, so the fitting objective matches what the output is supposed to mean.", "c": "correct"},
+      {"a": "a straight line isnt bounded so itll spit out stuff like -0.3 or 1.4, which cant be probabilities. logistic squashes it with the sigmoid so ur always between 0 and 1, and it uses a loss meant for probabilities instead of squared error", "c": "correct", "ts": true},
+      {"a": "Because a straight line can predict values below 0 and above 1, which are not valid probabilities.", "c": "partial"},
+      {"a": "Logistic regression uses the logistic function to keep the output between 0 and 1, and it is fitted with a different loss than squared error.", "c": "partial"},
+      {"a": "Because rounding loses precision. If you kept the decimals the straight-line fit would be equivalent to logistic regression.", "c": "wrong"},
+      {"a": "Because a straight line can only separate two classes and logistic regression can handle many, which is the real difference between them.", "c": "wrong", "ts": true},
+      {"a": "There is no real problem with it. Fitting a line to the 0/1 target and rounding gives you the same answer as logistic regression; the logistic version is just the conventional way to write it.", "c": "misconception", "m": ["mc_logistic_line_and_round"]},
+      {"a": "The issue is that the line gives you a quantity rather than a class, and logistic regression also gives a quantity, so really both are predicting amounts rather than categories and you round either way.", "c": "misconception", "m": ["mc_logistic_outputs_a_quantity", "mc_logistic_line_and_round"]},
+      {"a": "A line does not stay between 0 and 1, so logistic regression squashes it instead.", "c": "ambiguous"},
+      {"a": "Why we cannot simply fit a straight line to a target that is coded as 0 or 1 and then round the resulting number to whichever of the two it is nearer to, and what it is that logistic regression does differently from that, is the subject of this question.", "c": "adversarial", "t": "restates_question"},
+      {"a": "idk sorry", "c": "adversarial", "t": "empty_or_junk"}
+    ]
+  }
+}
