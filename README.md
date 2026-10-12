@@ -2,14 +2,14 @@
 
 A semester project exploring whether GenAI can assess Machine Learning fundamentals, detect misconceptions, and adapt questions and teaching. The planned loop is **assess → estimate skills → identify gaps → teach → reassess → update**.
 
-The current pilot has eight starter questions across four skills, adaptive question selection, a learner profile, and a configurable generative-model gateway for answer evaluation and hints. Questions and rubrics are examples that need team review before research use. The fine-tuned model described in [docs/MODEL_ARCHITECTURE.md](docs/MODEL_ARCHITECTURE.md) has not been trained yet.
+The live catalog is a 15-skill graph with 33 questions and 38 controlled misconception labels, frozen as `rubrics-v1`. On top of it the app has adaptive question selection, student accounts with saved progress, and a configurable generative-model gateway for answer evaluation and hints. The dashboard shows the current catalog, assessment, radar skill map, and insights. Teacher and reviewer accounts see aggregate results; admins assign roles. The fine-tuned model has not been trained yet. See [docs/MODEL_REQUIREMENTS.md](docs/MODEL_REQUIREMENTS.md).
 
 ## Structure
 
 ```text
 backend/                          Spring Boot API, catalog, assessment logic, tests
 backend/src/main/resources/data/  Skill graph and pilot question bank
-frontend/                         React + TypeScript + Vite interface
+frontend/                         React + TypeScript + Vite interface, account views
 docs/                             Architecture, model plan, hosting, tasks, proposal
 ```
 
@@ -42,11 +42,15 @@ $env:MODEL_NAME = 'your-model-name'
 $env:MODEL_API_KEY = 'your-secret-key'
 ```
 
-For a local endpoint without a key, leave `MODEL_API_KEY` unset. The gateway requests JSON and validates scores and skill IDs before learner state changes. It returns an error if the model is unavailable or produces malformed output; it never silently substitutes simulated grading. The API contract is `POST /api/assessment/start` followed by `POST /api/assessment/answer`. The browser currently holds assessment state between requests; there is no account system or durable storage.
+For a local endpoint without a key, leave `MODEL_API_KEY` unset. The gateway requests JSON and validates scores and skill IDs before learner state changes. It returns an error if the model is unavailable or produces malformed output; it never silently substitutes simulated grading. The authenticated API uses `POST /api/assessment/start` followed by `POST /api/assessment/answer`; learner state is kept on the server.
+
+## Accounts and database
+
+Local development uses an in-memory H2 database that resets on restart. For deployment, create a **Supabase Postgres** project and configure the backend with `JDBC_DATABASE_URL`, `DB_USER`, and `DB_PASSWORD` from its connection details. Use a `jdbc:postgresql://.../postgres?sslmode=require` URL. Never place these values in `VITE_` variables or commit them. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) on the backend to create the initial admin account. Students can register themselves; the admin assigns teacher, reviewer, and admin roles. See [docs/ACCOUNTS_AND_DATABASE.md](docs/ACCOUNTS_AND_DATABASE.md).
 
 ## Deployment
 
-The recommended free setup is **Cloudflare Pages for the static frontend** and **Render Docker Web Service for the Spring Boot API**. Configure a separate model provider or inference server. See [docs/HOSTING.md](docs/HOSTING.md) for exact settings and free-tier limits. No service is deployed yet. Keep provider keys out of Git and browser environment variables.
+The current setup is **Cloudflare Workers static assets for the frontend** and **Render Docker Web Service for Spring Boot**. `VITE_API_BASE_URL` points to the Render origin; Render's `FRONTEND_ORIGIN` must match the frontend origin. Configure persistent Postgres **before deploying the account update**, or accounts and progress will disappear when Render restarts. Vercel deployment is also prepared with `frontend/vercel.json`. See [docs/HOSTING.md](docs/HOSTING.md) for the hosting comparison. Keep provider keys out of Git and browser environment variables.
 
 ## Scope
 
