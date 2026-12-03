@@ -90,3 +90,8 @@ def test_reference_freeze_requires_independent_approval(tmp_path):
     approvals.write_text(json.dumps([decision]))
     assert release.freeze(plan, vault, approvals, destination)["frozen"] == 1
     assert json.loads(destination.read_text())["gold"]["source"] == "adjudicated-blind-human"
+
+    release.report(plan, vault, tmp_path / "status", destination)
+    status = json.loads((tmp_path / "status/status.json").read_text(encoding="utf8"))
+    assert status["approved_references"] == 1
+    assert status["adjudication_status"][identity] == "approved"

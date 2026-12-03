@@ -182,14 +182,35 @@ def status(plan, vault):
                       "exclusions": dict(excluded)}
 
 
-def report(plan_path, vault, output):
-    observed, result = status(load_json(plan_path), vault)
+def report(plan_path, vault, output, approved=None):
+    plan = load_json(plan_path)
+    observed, result = status(plan, vault)
+    approved_rows = {}
+    if approved:
+        for line in approved.read_text(encoding="utf8").splitlines():
+            row = json.loads(line)
+            identity = row["answer_id"]
+            if (identity not in plan or identity in approved_rows or not row.get("adjudicated")
+                    or (row.get("gold") or {}).get("source") != "adjudicated-blind-human"
+                    or not row.get("adjudication")):
+                raise ValueError(f"Invalid frozen approval: {identity}")
+            approved_rows[identity] = row["adjudication"]
     output.mkdir(parents=True, exist_ok=False)
     decisions = output / "eligible-private.jsonl"
     decisions.write_text("".join(json.dumps(row) + "\n" for row in observed.values()), encoding="utf8")
     result["agreement"] = agreement(plan_path, [decisions])
     result["adjudication_queue"] = [item for pair in result["agreement"]["per_pair"] for item in pair["disagreements"]]
-    result["approved_references"] = 0
+    eligible_ids = {identity for identity, _ in observed}
+    result["approved_references"] = len(approved_rows)
+    result["adjudication_status"] = {identity: ("approved" if identity in approved_rows
+                                               else "awaiting_adjudication"
+                                               if all((identity, reviewer) in observed
+                                                      for reviewer in (pair["primary"], pair["secondary"]) if reviewer)
+                                               else "awaiting_reviews")
+                                      for identity, pair in plan.items()
+                                      if identity in eligible_ids or identity in approved_rows}
+    if approved:
+        result["approved_file_sha256"] = sha256(approved.read_bytes()).hexdigest()
     (output / "status.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     return {k: len(v) for k, v in result["missing"].items()}
 
@@ -244,6 +265,8 @@ def main():
         command = sub.add_parser(action)
         for name in paths:
             command.add_argument(name, type=Path)
+        if action == "status":
+            command.add_argument("--approved", type=Path)
         if action == "intake":
             command.add_argument("--reviewer", choices=REVIEWERS, required=True)
             command.add_argument("--exposure", choices=("none", "ai", "peer", "both", "unknown"), required=True)
@@ -251,7 +274,7 @@ def main():
     if a.action == "intake":
         result = archive_return(a.source, a.packet, a.reviewer, a.exposure, a.vault)
     elif a.action == "status":
-        result = report(a.plan, a.vault, a.output)
+        result = report(a.plan, a.vault, a.output, a.approved)
     else:
         result = freeze(a.plan, a.vault, a.approvals, a.destination)
     print(json.dumps(result, indent=2))
