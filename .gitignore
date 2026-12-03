@@ -14,3 +14,9 @@ dataset/labelling_sheet.csv
 __pycache__/
 *.pyc
 dataset/humanize_sheet.csv
+
+# labelling working files and regenerable exports
+dataset/prefilled_all.csv
+dataset/review_*.csv
+dataset/humanize_sheet_utf8.csv
+dataset/sft/

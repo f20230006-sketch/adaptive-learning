@@ -9,12 +9,24 @@ that annotator's entry rather than adding a duplicate.
 
 import argparse
 import csv
+import io
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import catalog  # noqa: E402
+
+
+def read_sheet(path):
+    """Rows of a CSV saved by Excel or a script: UTF-8 with or without BOM, else Windows-1252."""
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")
+    return list(csv.DictReader(io.StringIO(text, newline="")))
 
 
 def parse_correctness(raw, where, errors):
@@ -70,8 +82,8 @@ def main():
     applied = 0
     skipped = 0
 
-    with open(arguments.sheet, "r", encoding="utf-8", newline="") as handle:
-        for line_number, record in enumerate(csv.DictReader(handle), 2):
+    for line_number, record in enumerate(read_sheet(arguments.sheet), 2):
+        if True:
             answer_id = (record.get("answer_id") or "").strip()
             where = "%s line %d" % (os.path.basename(arguments.sheet), line_number)
             row = by_id.get(answer_id)
