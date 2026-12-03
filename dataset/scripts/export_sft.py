@@ -5,7 +5,7 @@ Usage:  python dataset/scripts/export_sft.py
 Writes dataset/sft/:
   train.jsonl   train rows with gold   {"answer_id", "prompt": [system, user], "completion": [assistant]}
   dev.jsonl     dev rows with gold     same format, for validation loss
-  test.jsonl    test_seen + test_unseen {"answer_id", "split", "prompt": [system, user]}  (no answers)
+  test.jsonl    test_seen + test_unseen + test_probe {"answer_id", "split", "prompt": [system, user]}  (no answers)
 Upload the sft/ folder to Colab together with eval/lora_qwen3_colab.ipynb.
 """
 
@@ -36,7 +36,7 @@ def main():
             {"role": "system", "content": gp.ASSESSMENT_INSTRUCTIONS},
             {"role": "user", "content": gp.build_request(question, row["learner_answer"], skills, misconceptions)},
         ]
-        if row["split"] in ("test_seen", "test_unseen"):
+        if row["split"] in ("test_seen", "test_unseen", "test_probe"):
             record = {"answer_id": row["answer_id"], "split": row["split"], "prompt": prompt}
             name = "test"
         else:

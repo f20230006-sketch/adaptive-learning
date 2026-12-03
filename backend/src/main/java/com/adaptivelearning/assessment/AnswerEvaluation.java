@@ -8,4 +8,6 @@ public record AnswerEvaluation(
         @JsonProperty("skills_demonstrated") List<String> skillsDemonstrated,
         @JsonProperty("skills_missing") List<String> skillsMissing,
         List<String> misconceptions,
-        String evidence) {}
+        String evidence,
+        /** Grader's own estimate (0..1) that the score is right; null when the model omits it. */
+        Double confidence) {}

@@ -10,7 +10,7 @@ rule in scoring.py, exactly as a human would.
 Writes (all UTF-8):
   dataset/prelabel_cache.jsonl          raw model output per answer_id (resumable; re-runs skip done rows)
   dataset/prefilled_all.csv             every row, pre-filled. Import as annotator "llm_prelabel".
-  dataset/review_heldout.csv            dev + test_seen + test_unseen rows, pre-filled. Humans correct these.
+  dataset/review_heldout.csv            dev + test_seen + test_unseen + test_probe rows, pre-filled. Humans correct these.
   dataset/review_double_blind.csv       ~20% of held-out rows, BLANK, for a second annotator (agreement).
 """
 
@@ -28,7 +28,7 @@ import scoring  # noqa: E402
 from export_labelling_sheet import DEFAULT_SEED, build_rows  # noqa: E402
 from groq_client import PRELABEL_MODEL, ChatClient, parse_json_object  # noqa: E402
 
-HELD_OUT = ("dev", "test_seen", "test_unseen")
+HELD_OUT = ("dev", "test_seen", "test_unseen", "test_probe")
 CACHE = os.path.join(catalog.DATASET_DIR, "prelabel_cache.jsonl")
 
 SYSTEM = """You are an expert annotator labelling learner answers to Machine Learning questions.
@@ -158,7 +158,7 @@ def write_sheets(rows, by_id, cache, arguments):
     def blank(line):
         return list(line) + [by_id[line[0]]["split"], ""]
 
-    order = {"test_unseen": 0, "test_seen": 1, "dev": 2, "train": 3}
+    order = {"test_probe": 0, "test_unseen": 1, "test_seen": 2, "dev": 3, "train": 4}
     sheet_rows.sort(key=lambda line: order[by_id[line[0]]["split"]])
     held = [line for line in sheet_rows if by_id[line[0]]["split"] in HELD_OUT]
 

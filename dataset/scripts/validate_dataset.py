@@ -16,7 +16,7 @@ import catalog  # noqa: E402
 
 LEAK_RATIO = 0.6
 SIBLING_RATIO = 0.7
-HELD_OUT_SPLITS = ("test_seen", "test_unseen")
+HELD_OUT_SPLITS = ("test_seen", "test_unseen", "test_probe")
 
 
 def check_rows(rows, questions, misconceptions, splits):

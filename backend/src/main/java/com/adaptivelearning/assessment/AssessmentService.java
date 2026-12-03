@@ -162,6 +162,8 @@ public class AssessmentService {
                 || evaluation.skillsMissing() == null
                 || evaluation.misconceptions() == null
                 || evaluation.evidence() == null || evaluation.evidence().isBlank()
+                || (evaluation.confidence() != null && (!Double.isFinite(evaluation.confidence())
+                        || evaluation.confidence() < 0 || evaluation.confidence() > 1))
                 || evaluation.skillsDemonstrated().stream().anyMatch(Objects::isNull)
                 || evaluation.skillsMissing().stream().anyMatch(Objects::isNull)
                 || !state.skills().keySet().containsAll(evaluation.skillsDemonstrated())

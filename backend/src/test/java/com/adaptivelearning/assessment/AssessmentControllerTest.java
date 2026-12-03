@@ -63,7 +63,7 @@ class AssessmentControllerTest {
         String token = registerStudent();
         when(modelGateway.evaluate(any(), any(), any(), any()))
                 .thenReturn(new AnswerEvaluation(0.9, List.of("supervised_learning"),
-                        List.of(), List.of(), "The answer distinguishes labels."));
+                        List.of(), List.of(), "The answer distinguishes labels.", 0.85));
         String startJson = mockMvc.perform(post("/api/assessment/start")
                         .header("Authorization", "Bearer " + token))
                 .andReturn().getResponse().getContentAsString();

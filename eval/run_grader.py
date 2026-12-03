@@ -1,4 +1,4 @@
-"""Run the prompt-v1 grader over dataset splits and save its predictions.
+"""Run the prompt-v2 grader over dataset splits and save its predictions.
 
 Usage:
   python eval/run_grader.py                                   # gpt-oss-120b on test_seen + test_unseen
@@ -35,7 +35,7 @@ def result_path(model, split, run):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=GRADER_MODEL)
-    parser.add_argument("--splits", nargs="+", default=["test_seen", "test_unseen"])
+    parser.add_argument("--splits", nargs="+", default=["test_seen", "test_unseen", "test_probe"])
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--retry-invalid", action="store_true",
                         help="one retry on invalid output, like a production retry")

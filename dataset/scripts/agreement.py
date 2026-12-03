@@ -1,6 +1,8 @@
 """Inter-annotator agreement on double-labelled rows (docs/DATASET_GUIDE.md section 6 step 4).
 
 Usage:  python dataset/scripts/agreement.py [--a krish] [--b karishma]
+        python dataset/scripts/agreement.py --second yuvraj   # one person did the whole blind sheet:
+                                                              # their labels vs whoever reviewed each row
 
 Compares two HUMAN annotators on every row both labelled. Reports:
   pass/fail at 0.75: Cohen's kappa        (target >= 0.7)
@@ -48,6 +50,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--a")
     parser.add_argument("--b")
+    parser.add_argument("--second", help="blind annotator, compared with the other human on each row")
     arguments = parser.parse_args()
 
     rows = [row for _, row, _ in catalog.read_answers() if row is not None]
@@ -56,7 +59,15 @@ def main():
         humans = {l["annotator"]: l for l in row.get("labels", []) if l["annotator"] not in MACHINE}
         for a, b in itertools.combinations(sorted(humans), 2):
             pairs.setdefault((a, b), []).append((humans[a], humans[b], row))
-    if arguments.a and arguments.b:
+    if arguments.second:
+        key = ("first reviewers", arguments.second)
+        pairs[key] = []
+        for row in rows:
+            humans = {l["annotator"]: l for l in row.get("labels", []) if l["annotator"] not in MACHINE}
+            others = sorted(name for name in humans if name != arguments.second)
+            if arguments.second in humans and others:
+                pairs[key].append((humans[others[0]], humans[arguments.second], row))
+    elif arguments.a and arguments.b:
         key = tuple(sorted((arguments.a, arguments.b)))
     elif pairs:
         key = max(pairs, key=lambda k: len(pairs[k]))

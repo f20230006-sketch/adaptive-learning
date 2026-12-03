@@ -9,6 +9,11 @@ For each prediction file: JSON validity, correctness MAE (all and by category), 
 and F1 at 0.75, misconception micro P/R/F1, adversarial inflation, mean latency. Only rows with
 human gold are scored; silver (LLM) gold is never used for evaluation. With --consistency, the
 files are treated as repeated runs of the same model and run-to-run agreement is reported.
+
+prompt-v2 adds the grader's own confidence. Calibration: a prediction is a "hit" when it snaps to
+the same anchor as gold; ECE compares confidence with the hit rate in 5 bins, and MAE is split at
+confidence 0.8. Length check: correlation of answer word count with the predicted score and with
+the gold score. A grader that leans on length shows a much higher predicted-score correlation.
 """
 
 import argparse
@@ -21,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "dataset", "scripts"))
 
 import catalog  # noqa: E402
+import scoring  # noqa: E402
 
 
 def load(path):
@@ -40,6 +46,36 @@ def prf(tp, fp, fn):
     return p, r, f
 
 
+def pearson(xs, ys):
+    n = len(xs)
+    if n < 3:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    sxx = sum((x - mx) ** 2 for x in xs)
+    syy = sum((y - my) ** 2 for y in ys)
+    return sxy / (sxx * syy) ** 0.5 if sxx and syy else None
+
+
+def calibration(pairs):
+    """pairs = [(confidence, hit, abs_error)]. Returns ECE, MAE above/below 0.8, counts."""
+    out = {}
+    if not pairs:
+        return out
+    bins = [[] for _ in range(5)]
+    for conf, hit, _ in pairs:
+        bins[min(int(conf * 5), 4)].append((conf, hit))
+    out["ece"] = sum(len(b) * abs(sum(c for c, _ in b) / len(b) - sum(h for _, h in b) / len(b))
+                     for b in bins if b) / len(pairs)
+    high = [e for c, _, e in pairs if c >= 0.8]
+    low = [e for c, _, e in pairs if c < 0.8]
+    out["mae_conf_high"] = sum(high) / len(high) if high else None
+    out["mae_conf_low"] = sum(low) / len(low) if low else None
+    out["n_conf_high"], out["n_conf_low"] = len(high), len(low)
+    out["mean_conf"] = sum(c for c, _, _ in pairs) / len(pairs)
+    return out
+
+
 def score_file(path, gold_rows):
     preds = load(path)
     n = len(preds)
@@ -53,11 +89,18 @@ def score_file(path, gold_rows):
     tp_pf = fp_pf = fn_pf = correct_pf = 0
     tp = fp = fn = 0
     inflated, adversarial = 0, 0
+    conf_pairs, lengths, pred_scores, gold_scores = [], [], [], []
     for p in scored:
         row = gold_rows[p["answer_id"]]
         g, pr = row["gold"], p["parsed"]
         err = abs(pr["correctness"] - g["correctness"])
         errors.append(err)
+        if isinstance(pr.get("confidence"), (int, float)):
+            hit = scoring.snap(pr["correctness"]) == scoring.snap(g["correctness"])
+            conf_pairs.append((float(pr["confidence"]), hit, err))
+        lengths.append(len(row["learner_answer"].split()))
+        pred_scores.append(pr["correctness"])
+        gold_scores.append(g["correctness"])
         by_cat[row["category"]].append(err)
         gp, pp = g["correctness"] >= 0.75, pr["correctness"] >= 0.75
         correct_pf += gp == pp
@@ -77,6 +120,10 @@ def score_file(path, gold_rows):
     out["passfail_f1"] = prf(tp_pf, fp_pf, fn_pf)[2]
     out["misc_p"], out["misc_r"], out["misc_f1"] = prf(tp, fp, fn)
     out["adv_inflation"] = inflated / adversarial if adversarial else None
+    out["conf_present"] = len(conf_pairs) / len(scored)
+    out.update(calibration(conf_pairs))
+    out["len_corr_pred"] = pearson(lengths, pred_scores)
+    out["len_corr_gold"] = pearson(lengths, gold_scores)
     lat = [p.get("latency_s") for p in preds if p.get("latency_s") is not None]
     out["latency_s"] = sum(lat) / len(lat) if lat else None
     return out
@@ -137,6 +184,13 @@ def main():
         for r in results:
             lines.append("| %s | %s |" % (r["file"], " | ".join(
                 fmt(r.get("mae_by_category", {}).get(c)) for c in cats)))
+        lines.append("\n### Confidence calibration and length check\n")
+        extra = ["file", "conf_present", "mean_conf", "ece", "mae_conf_high", "n_conf_high",
+                 "mae_conf_low", "n_conf_low", "len_corr_pred", "len_corr_gold"]
+        lines.append("| " + " | ".join(extra) + " |")
+        lines.append("|" + "---|" * len(extra))
+        for r in results:
+            lines.append("| " + " | ".join(fmt(r.get(c)) for c in extra) + " |")
         if not gold_rows:
             lines.append("\nWARNING: no human gold in answers.jsonl yet; run fill_gold.py first.")
     text = "\n".join(lines)

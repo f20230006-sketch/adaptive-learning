@@ -21,7 +21,7 @@ ADVERSARIAL_TYPES = (
     "empty_or_junk",
 )
 SOURCES = ("llm_generated", "human_written", "human_edited")
-ROW_SPLITS = ("train", "test_seen", "dev", "test_unseen")
+ROW_SPLITS = ("train", "test_seen", "dev", "test_unseen", "test_probe")  # test_probe: length probes
 ANCHORS = (0.0, 0.25, 0.5, 0.75, 1.0)
 COVERAGE_STATUSES = ("met", "partial", "not_met")
 

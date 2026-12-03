@@ -40,7 +40,7 @@
   "row_splits_allowed": {
     "train_pool": ["train", "test_seen"],
     "dev": ["dev"],
-    "test_unseen": ["test_unseen"]
+    "test_unseen": ["test_unseen", "test_probe"]
   },
   "train_pool_rows": {
     "train": 10,
