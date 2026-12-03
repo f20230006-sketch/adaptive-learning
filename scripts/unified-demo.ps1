@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Evidence)
+param([Parameter(Mandatory)][string]$Evidence, [switch]$VerifiedLegacyTeaching)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $env:MODEL_API_URL = 'http://127.0.0.1:18746/v1/chat/completions'
@@ -7,12 +7,12 @@ $env:MODEL_API_KEY = ''
 $env:MODEL_ASSESSMENT_STYLE = 'original'
 $env:CATALOG_VERSION = 'expanded-v1'
 $env:ASSESSMENT_POLICY = 'hybrid'
-$env:TEACHING_POLICY = 'typed'
+$env:TEACHING_POLICY = if ($VerifiedLegacyTeaching) { 'hint' } else { 'process' }
 $env:MASTERY_UPDATE_POLICY = 'mean'
 $env:ADAPTIVEGEN_DEV_BACKEND = 'http://127.0.0.1:18085'
 $env:ADAPTIVEGEN_DEMO_URL = 'http://127.0.0.1:15173'
 $env:FRONTEND_ORIGIN = $env:ADAPTIVEGEN_DEMO_URL
-$env:ADAPTIVEGEN_EXPECT_TYPED = '1'
+$env:ADAPTIVEGEN_EXPECT_TYPED = '0'
 $data = (New-Item -ItemType Directory -Force (Join-Path $repo '.demo-data/unified')).FullName
 $env:ADAPTIVEGEN_RESTART_PRIVATE = Join-Path $data 'unified-synthetic-restart.json'
 $env:JDBC_DATABASE_URL = 'jdbc:h2:file:' + $data.Replace('\','/') + '/adaptivegen;MODE=PostgreSQL'

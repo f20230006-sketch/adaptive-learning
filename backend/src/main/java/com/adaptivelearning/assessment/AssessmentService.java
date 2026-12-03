@@ -26,7 +26,9 @@ public class AssessmentService {
     private final ModelGateway modelGateway;
     private final DiagnosticSelection diagnosticSelection;
     private final boolean hybrid;
+    static final String PROCESS_GUIDANCE = "On the next question, state your reasoning before giving an example.";
     private final boolean typedTeaching;
+    private final boolean processTeaching;
     private final boolean withholdLowConfidence;
 
     public AssessmentService(CatalogService catalog, ModelGateway modelGateway) {
@@ -46,10 +48,11 @@ public class AssessmentService {
         this.modelGateway = modelGateway;
         this.diagnosticSelection = new DiagnosticSelection(catalog);
         this.typedTeaching = switch (teaching) {
-            case "hint" -> false;
+            case "hint", "process" -> false;
             case "typed" -> true;
             default -> throw new IllegalArgumentException("Unknown TEACHING_POLICY");
         };
+        this.processTeaching = "process".equals(teaching);
         this.withholdLowConfidence = switch (masteryUpdate) {
             case "mean" -> false;
             case "withhold-low" -> true;
@@ -146,13 +149,22 @@ public class AssessmentService {
         List<String> answered = new ArrayList<>(state.answeredQuestionIds());
         answered.add(question.id());
         AssessmentState updated = new AssessmentState(Map.copyOf(updatedSkills), List.copyOf(answered));
+        var next = selection(updated);
         InterventionType type = expected.purpose() == DiagnosticSelection.Purpose.DIAGNOSTIC || withheld
                 ? null : intervention(question, evaluation, previous, change, answered);
         String hint = null;
         if (type != null) {
-            if (typedTeaching) {
+            if (processTeaching || (typedTeaching && next != null
+                    && TeachingDisclosureGuard.related(question, next.question()))) {
+                hint = PROCESS_GUIDANCE;
+                type = InterventionType.HINT;
+            } else if (typedTeaching) {
                 try {
                     hint = modelGateway.generateIntervention(type, question, answer, evaluation);
+                    if (next != null && TeachingDisclosureGuard.discloses(hint, next.question())) {
+                        hint = PROCESS_GUIDANCE;
+                        type = InterventionType.HINT;
+                    }
                 } catch (ResponseStatusException error) {
                     if (!error.getStatusCode().is5xxServerError()) {
                         throw error;
@@ -163,7 +175,6 @@ public class AssessmentService {
                 hint = modelGateway.generateHint(question, answer, evaluation);
             }
         }
-        var next = selection(updated);
         var explanation = new ScoreUpdate(question.skill(), observedMastery(previous), observedMastery(change),
                 withheld ? "WITHHELD_LOW_CONFIDENCE" : "ACCEPTED", selectionReason(next));
         return new AnswerResult(updated, evaluation, hint, next == null ? null : next.question(),

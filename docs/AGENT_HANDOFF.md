@@ -66,3 +66,7 @@ The nested repo is `D:\adaptive learning\adaptive-learning`. Starting HEAD and f
 ## Unified integration, 3 December 2026
 
 The active checkout is AdaptiveGen_Unified_Work on integration/unified-2026. See TEAM_INTEGRATION_AUDIT.md and INTEGRATION_DECISIONS.md for the exact base, incoming history, dataset disagreements, classroom settings and human gates. The clean release is versioned separately. Recovery ZIP and refs are in AdaptiveGen_Unified_Recovery. The original checkout remains available with its working changes. The unified browser run and restart check passed against original local Qwen and expanded-v1. The prompt-v2 counterexample and all four typed teaching outputs are archived.
+
+## Team coordination and academic freeze
+
+The verified unified package stays frozen at 2f1cad5. The readiness patch adds a private, hash-preserving review intake and prevents typed teaching from seeing the next item while checking adjacent rubric overlap. Classroom uses static process guidance with original Qwen. Share individual folders from Team_Distribution_2026. Do not share AdaptiveGen_Team_Coordinator_2026. The readiness academic errata and corrected guide are separate from the archive. Work from FINAL_RELEASE_CHECKLIST.md and RELEASE_REVIEW_INTAKE.md. The current eligible human count is zero. Final sign-off, publication and deployment require the relevant approvals.

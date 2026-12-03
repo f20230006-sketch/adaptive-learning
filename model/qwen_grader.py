@@ -74,8 +74,8 @@ def examples(provisional, source=None):
         if split not in splits["row_splits_allowed"][splits["questions"][qid]]:
             raise ValueError(f"Inconsistent split for {qid}")
         gold = row["gold"]
-        if not provisional and (not gold or not row["labels"]
-                                or (len(row["labels"]) > 1 and not row["adjudicated"])):
+        if not provisional and (not gold or gold.get("source") != "adjudicated-blind-human"
+                                or not row["labels"] or not row["adjudicated"]):
             raise ValueError("Genuine, approved train and dev labels are required. Use --provisional for smoke only.")
         question = questions[qid]
         if not set(gold["misconceptions"]) <= {m["id"] for m in catalog.allowed_misconceptions(question, misconceptions)}:
