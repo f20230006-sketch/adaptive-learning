@@ -1,0 +1,106 @@
+{
+  "type": "object",
+  "properties": {
+    "answer_id": {
+      "type": "string"
+    },
+    "question_id": {
+      "type": "string"
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "judgment": {
+            "type": "string",
+            "enum": [
+              "met",
+              "partial",
+              "not_met"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "judgment",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "misconceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "factual_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote",
+          "explanation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ambiguity_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ambiguous_meaning",
+          "conflicting_claims",
+          "insufficient_context",
+          "other"
+        ]
+      }
+    },
+    "justification": {
+      "type": "string"
+    },
+    "human_review": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "answer_id",
+    "question_id",
+    "concepts",
+    "misconceptions",
+    "factual_errors",
+    "ambiguity_flags",
+    "justification",
+    "human_review"
+  ],
+  "additionalProperties": false
+}

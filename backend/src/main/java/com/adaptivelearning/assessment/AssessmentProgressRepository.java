@@ -19,22 +19,37 @@ public class AssessmentProgressRepository {
     }
 
     public Optional<AssessmentState> load(String userId) {
-        return jdbc.query("SELECT state_json FROM learner_assessments WHERE user_id = ?",
-                (rs, rowNum) -> parse(rs.getString("state_json")), userId).stream().findFirst();
+        return snapshot(userId).map(Snapshot::state);
     }
 
-    public void save(String userId, AssessmentState state) {
-        String json;
+    Optional<Snapshot> snapshot(String userId) {
+        return jdbc.query("SELECT state_json, updated_at FROM learner_assessments WHERE user_id = ?",
+                (rs, rowNum) -> new Snapshot(parse(rs.getString("state_json")), rs.getTimestamp("updated_at")),
+                userId).stream().findFirst();
+    }
+
+    AssessmentState initialize(String userId, AssessmentState initial) {
+        // Serialize assessment starts for this account, including the first insert.
+        jdbc.queryForObject("SELECT id FROM app_users WHERE id = ? FOR UPDATE", String.class, userId);
+        return load(userId).orElseGet(() -> {
+            jdbc.update("INSERT INTO learner_assessments (user_id, state_json, updated_at) VALUES (?, ?, ?)",
+                    userId, serialize(initial), Timestamp.from(Instant.now()));
+            return initial;
+        });
+    }
+
+    boolean advance(String userId, Snapshot snapshot, AssessmentState state) {
+        return jdbc.update("""
+                UPDATE learner_assessments SET state_json = ?, updated_at = ?
+                WHERE user_id = ? AND updated_at = ?
+                """, serialize(state), Timestamp.from(Instant.now()), userId, snapshot.updatedAt()) == 1;
+    }
+
+    private String serialize(AssessmentState state) {
         try {
-            json = mapper.writeValueAsString(state);
+            return mapper.writeValueAsString(state);
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Cannot serialize assessment state", exception);
-        }
-        Timestamp now = Timestamp.from(Instant.now());
-        if (jdbc.update("UPDATE learner_assessments SET state_json = ?, updated_at = ? WHERE user_id = ?",
-                json, now, userId) == 0) {
-            jdbc.update("INSERT INTO learner_assessments (user_id, state_json, updated_at) VALUES (?, ?, ?)",
-                    userId, json, now);
         }
     }
 
@@ -45,4 +60,6 @@ public class AssessmentProgressRepository {
             throw new IllegalStateException("Cannot parse saved assessment state", exception);
         }
     }
+
+    record Snapshot(AssessmentState state, Timestamp updatedAt) {}
 }

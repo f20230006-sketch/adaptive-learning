@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdaptiveGen assisted review</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px system-ui; background: #f0f4fa; color: #172339; }
+main { max-width: 940px; margin: auto; padding: 1.5rem; }
+section, article { background: #fff; padding: 1rem 1.3rem; border: 1px solid #c7d4e5; border-radius: 10px; margin: 1rem 0; }
+button, input, select, textarea { font: inherit; }
+button { padding: .45rem .68rem; }
+label, textarea { display: block; width: 100%; margin: .42rem 0; }
+textarea { min-height: 3.2rem; }
+blockquote { white-space: pre-wrap; margin: .55rem 0; border-left: 3px solid #5e88b9; padding: .6rem; background: #f2f6fc; }
+small { color: #3d526e; }
+nav { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+#status { min-height: 1.4rem; }
+fieldset { border: 1px solid #d6deeb; margin: .8rem 0; border-radius: 7px; }
+legend { font-weight: 600; }
+input[type="checkbox"], input[type="file"] { width: auto; }
+</style>
+<main>
+<h1>AI-assisted rubric review</h1>
+<p>Review each suggestion against the learner’s answer. This packet records assisted judgments separately from blind references.</p>
+<nav aria-label="Packet controls">
+<button id="prev">Previous</button><button id="next">Next</button><button id="backup">Back up drafts</button>
+<label>Restore drafts <input id="restore" type="file" accept=".json"></label>
+<button id="export">Export assisted decisions</button>
+</nav>
+<p id="status" role="status"></p>
+<article id="case"></article>
+</main>
+<script id="packet" type="application/json">{{PACKET}}</script>
+<script>
+const packet = JSON.parse(document.querySelector("#packet").textContent);
+const card = document.querySelector("#case");
+const status = document.querySelector("#status");
+const storage = "adaptivegen-v4-assisted-" + packet.id;
+const judgments = ["met","partial","not_met"];
+const ambiguities = ["ambiguous_meaning","conflicting_claims","insufficient_context","other"];
+let state = {id: packet.id, index: 0, drafts: {}, decisions: {}};
+
+function restore(raw) {
+  const restored = JSON.parse(raw);
+  if (restored.id !== packet.id || !packet.rows[restored.index] || !restored.drafts || !restored.decisions)
+    throw Error("This backup belongs to another packet.");
+  state = restored;
+}
+try { const stored = localStorage.getItem(storage); if (stored) restore(stored); } catch {}
+function element(parent, tag, text = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function button(parent, label, action) { element(parent,"button",label).onclick = action; }
+function text(parent, label, value, action, type = "textarea") {
+  const control = element(element(parent,"label",label),type);
+  control.value = value;
+  control.oninput = () => action(control.value);
+}
+function select(parent, label, options, value, action) {
+  const control = element(element(parent,"label",label),"select");
+  for (const option of options) element(control,"option",option).value = option;
+  control.value = value;
+  control.onchange = () => action(control.value);
+}
+function checkbox(parent, label, checked, action) {
+  const wrapper = element(parent,"label");
+  const control = element(wrapper,"input");
+  control.type = "checkbox"; control.checked = checked;
+  wrapper.append(" " + label);
+  control.onchange = () => action(control.checked);
+}
+function save(message = "") {
+  let available = true;
+  try { localStorage.setItem(storage, JSON.stringify(state)); } catch { available = false; }
+  status.textContent = packet.reviewer + " · " + Object.keys(state.decisions).length + " / " + packet.rows.length +
+    " decisions" + (available ? "" : " · Autosave unavailable. Download a backup.") + (message ? " · " + message : "");
+}
+function computed(draft) {
+  const cap = draft.misconceptions.length ? "core misconception" : draft.factual_errors.length ? "other incorrect claim" : "none";
+  const points = draft.concepts.reduce((n, c) => n + ({met:2, partial:1, not_met:0})[c.judgment],0);
+  const size = draft.concepts.length;
+  return {cap, correctness: Math.min({none:1, "core misconception":.5, "other incorrect claim":.75}[cap],
+    Math.floor((4 * points + size - 1) / (2 * size)) / 4)};
+}
+function approve(row, draft, reject = false) {
+  if (!draft.reviewer_note.trim()) { save("Enter a reviewer note before recording a decision."); return; }
+  if (!reject) {
+    const evidence = [...draft.concepts.filter(c => c.judgment !== "not_met"),
+      ...draft.misconceptions, ...draft.factual_errors];
+    if (evidence.some(e => !e.quote.trim() || !row.candidate_answer.includes(e.quote)) ||
+        draft.factual_errors.some(e => !e.explanation.trim())) {
+      save("Every positive judgment or error needs an exact learner quote and each factual error needs an explanation.");
+      return;
+    }
+  }
+  const {reviewer_note, ...final} = draft;
+  state.decisions[row.answer_id] = {mode:"ai-assisted", reviewer:packet.reviewer, answer_id:row.answer_id,
+    question_id:row.question_id, split:row.original.split, dataset_sha256:packet.dataset_sha256,
+    disposition:reject ? "rejected" : "approved", reviewer_note, original_ai:row.original,
+    final_approved:reject ? null : {...final,...computed(draft)}, recorded_utc:new Date().toISOString()};
+  save(reject ? "Recorded rejection." : "Recorded human-approved assisted judgment.");
+}
+function render() {
+  card.replaceChildren();
+  const row = packet.rows[state.index];
+  if (!row) { save("This packet has no cases."); return; }
+  const original = row.original.annotation;
+  const draft = state.drafts[row.answer_id] ||= {...structuredClone(original), reviewer_note:""};
+  element(card,"small","Case " + (state.index + 1) + " · " + row.answer_id);
+  element(card,"h2",row.question);
+  element(card,"blockquote",row.candidate_answer);
+  element(card,"p","Review flags: " + (row.flags.join(", ") || "None"));
+  element(card,"p","AI score: " + original.correctness + " · " + original.justification);
+  const second = row.original.verification;
+  const details = element(card,"details");
+  element(details,"summary","Independent AI proposal");
+  element(details,"blockquote",second ? JSON.stringify(second,null,2) : "No validated second response.");
+  const scoreLabel = element(card,"p");
+  const changed = () => {
+    delete state.decisions[row.answer_id];
+    scoreLabel.textContent = "Recalculated score " + computed(draft).correctness + " · " + computed(draft).cap;
+    save();
+  };
+  for (const [index, concept] of row.concepts.entries()) {
+    const group = element(card,"fieldset");
+    element(group,"legend",concept.text);
+    const suggested = original.concepts[index];
+    const final = draft.concepts[index];
+    element(group,"small","AI: " + suggested.judgment + (suggested.quote ? " · “" + suggested.quote + "”" : ""));
+    select(group,"Final judgment",judgments,final.judgment, val => {
+      final.judgment=val; if(val==="not_met") final.quote=""; changed(); render();
+    });
+    if (final.judgment !== "not_met") text(group,"Exact learner quote",final.quote,val => { final.quote=val; changed(); });
+    button(group,"Use AI judgment",() => {
+      draft.concepts[index]=structuredClone(suggested); changed(); render();
+    });
+    button(group,"Reject judgment",() => {
+      final.judgment="not_met"; final.quote=""; changed(); render();
+    });
+  }
+  element(card,"h3","Misconceptions");
+  for (const label of row.allowed_misconceptions) {
+    const suggested = original.misconceptions.find(m => m.id===label.id);
+    const chosen = draft.misconceptions.find(m => m.id===label.id);
+    const group = element(card,"fieldset");
+    element(group,"legend",label.id);
+    element(group,"small",label.description + (suggested ? " · AI quote: “" + suggested.quote + "”" : ""));
+    checkbox(group,"Include in final labels",!!chosen,checked => {
+      draft.misconceptions = draft.misconceptions.filter(m=>m.id!==label.id);
+      if(checked) draft.misconceptions.push({id:label.id,quote:suggested?.quote || ""});
+      changed(); render();
+    });
+    if (chosen) text(group,"Exact misconception quote",chosen.quote,val => {chosen.quote=val; changed();});
+  }
+  element(card,"h3","Additional factual errors");
+  for (const error of original.factual_errors) element(card,"blockquote","AI: “"+error.quote+"” · "+error.explanation);
+  for (const [i,error] of draft.factual_errors.entries()) {
+    const group = element(card,"fieldset");
+    text(group,"Exact factual-error quote",error.quote,val => {error.quote=val; changed();});
+    text(group,"Factual correction",error.explanation,val => {error.explanation=val; changed();});
+    button(group,"Remove factual error",() => { draft.factual_errors.splice(i,1); changed(); render(); });
+  }
+  button(card,"Add factual error",() => { draft.factual_errors.push({quote:"",explanation:""}); changed(); render(); });
+  element(card,"h3","Ambiguity");
+  for (const flag of ambiguities) checkbox(card,flag,draft.ambiguity_flags.includes(flag),checked => {
+    draft.ambiguity_flags=draft.ambiguity_flags.filter(existing=>existing!==flag);
+    if(checked) {draft.ambiguity_flags.push(flag); draft.human_review=true;}
+    changed();
+  });
+  text(card,"Reviewer note",draft.reviewer_note,val => {draft.reviewer_note=val;changed();});
+  button(card,"Approve final judgment",() => approve(row,draft));
+  button(card,"Reject this annotation",() => approve(row,draft,true));
+  scoreLabel.textContent = "Recalculated score " + computed(draft).correctness + " · " + computed(draft).cap;
+  save();
+}
+function download(name,data) {
+  const url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  const link=document.createElement("a"); link.download=packet.id+name; link.href=url;
+  link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function move(next) { if(packet.rows[next]) {state.index=next; render();} }
+document.querySelector("#prev").onclick=()=>move(state.index-1);
+document.querySelector("#next").onclick=()=>move(state.index+1);
+document.querySelector("#backup").onclick=()=>download("-backup.json",JSON.stringify(state));
+document.querySelector("#restore").onchange=async event=>{
+  try {restore(await event.target.files[0].text());render();}
+  catch {save("This backup could not be read.");}
+  event.target.value="";
+};
+document.querySelector("#export").onclick=()=>download("-assisted.jsonl",Object.values(state.decisions).map(x=>JSON.stringify(x)).join("\n")+"\n");
+render();
+</script>
+</html>

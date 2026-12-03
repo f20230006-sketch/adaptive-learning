@@ -38,6 +38,24 @@ class AssessmentServiceTest {
     }
 
     @Test
+    void lowScoreProducesHintAndReassessesTheSameSkill() {
+        AssessmentService service = new AssessmentService(catalog, new StubModel(0.25));
+        AssessmentState initial = service.start();
+        Question first = service.nextQuestion(initial);
+        var result = service.answer(first.id(), "An incomplete answer", initial);
+
+        assertNotNull(result.hint());
+        assertNotNull(result.nextQuestion());
+        assertEquals(first.skill(), result.nextQuestion().skill());
+        assertNotEquals(first.id(), result.nextQuestion().id());
+
+        AssessmentService followUp = new AssessmentService(catalog, new StubModel(1.0));
+        var reassessed = followUp.answer(result.nextQuestion().id(), "An improved answer", result.state());
+        assertEquals(2, reassessed.state().skills().get(first.skill()).attempts());
+        assertEquals(0.625, reassessed.state().skills().get(first.skill()).mastery());
+    }
+
+    @Test
     void invalidModelScoreCannotChangeLearnerState() {
         AssessmentService service = new AssessmentService(catalog, new StubModel(1.5));
         AssessmentState initial = service.start();

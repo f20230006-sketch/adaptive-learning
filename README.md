@@ -1,8 +1,16 @@
 # Adaptive Learning
 
+## V2
+
+Set `ASSESSMENT_POLICY=hybrid` to enable the frozen diagnostic–remediation selector. The default `original` selector remains available. The assessment start endpoint resumes an existing round. When the round ends, the next practice session retains lifetime estimates. Insights displays recent attempt scores.
+
+The default grader remains `MODEL_ASSESSMENT_STYLE=original`. The exploratory `grounded` and `grounded-schema` modes validate per-concept judgments and exact learner spans before deriving the grade. Use schema mode only with a compatible inference provider. Start the pinned local Qwen server or configure a hosted gateway.
+
+See [iteration 2 protocol](docs/ITERATION_2_PROTOCOL.md), [policy freeze](docs/ITERATION_2_FREEZE.md), and [handoff](docs/AGENT_HANDOFF.md). Exploratory labels are separate from the answer corpus. They establish neither expert agreement nor held-out accuracy.
+
 A semester project exploring whether GenAI can assess Machine Learning fundamentals, detect misconceptions, and adapt questions and teaching. The planned loop is **assess → estimate skills → identify gaps → teach → reassess → update**.
 
-The live catalog is a 15-skill graph with 33 questions and 38 controlled misconception labels, frozen as `rubrics-v1`. On top of it the app has adaptive question selection, student accounts with saved progress, and a configurable generative-model gateway for answer evaluation and hints. The dashboard shows the current catalog, assessment, radar skill map, and insights. Teacher and reviewer accounts see aggregate results; admins assign roles. The fine-tuned model has not been trained yet. See [docs/MODEL_REQUIREMENTS.md](docs/MODEL_REQUIREMENTS.md).
+The catalog is a 15-skill graph with 33 questions and 38 controlled misconception labels, frozen as `rubrics-v1`. The app supports adaptive selection, student accounts with saved progress, and a configurable generative model gateway for grading and hints. The dashboard shows assessment progress and a radar skill map. Teachers and reviewers see aggregates, and administrators assign roles. A GPU smoke run produced a provisional Qwen3 LoRA adapter. Approved-label training and final held-out comparison depend on the human-reviewed dataset. See [project status](docs/PROJECT_STATUS.md).
 
 ## Structure
 
@@ -10,6 +18,9 @@ The live catalog is a 15-skill graph with 33 questions and 38 controlled misconc
 backend/                          Spring Boot API, catalog, assessment logic, tests
 backend/src/main/resources/data/  Skill graph and pilot question bank
 frontend/                         React + TypeScript + Vite interface, account views
+dataset/                          Candidate corpus, audit and blind-review tools
+model/                            Completion-only LoRA and local model service
+research/                         Reproducible simulations, figures and packaging
 docs/                             Architecture, model plan, hosting, tasks, proposal
 ```
 
@@ -31,6 +42,8 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. Vite proxies `/api` to Spring Boot on port 8080. Run `mvn test` from `backend/`, and `npm run lint` plus `npm run build` from `frontend/`.
+
+For the durable Windows demo, start a configured provider and run `./scripts/start-local-backend.ps1` from the repository root. Use `npm run dev -- --host 127.0.0.1 --strictPort` in `frontend/` and open `http://127.0.0.1:5173`. The demo uses file-backed H2. The Python research tools have six tests under `tests/`, run with `python -m pytest -q`.
 
 ## Configure the model
 
@@ -54,4 +67,29 @@ The current setup is **Cloudflare Workers static assets for the frontend** and *
 
 ## Scope
 
-Expand to 10–15 reviewed ML skills, collect human-labeled training/evaluation data, fine-tune the Qwen3 LoRA adapter, and compare it with a prompted API baseline. Evaluate the adaptive approach against random and fixed question sequences.
+The semester scope is Machine Learning fundamentals. Prepare blind packets with `python dataset/scripts/reviewer_packets.py reviewer-packets`. Finish independent annotation and adjudication before freezing gold. The model and pilot protocols are in [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) and [docs/PILOT_PROTOCOL.md](docs/PILOT_PROTOCOL.md).
+
+## Reproduce the evaluations
+
+Run the deterministic selection simulation from `backend/` with
+`mvn "-Dtest=SelectionSimulationTest" test`. It uses the live catalog and selector with
+150 synthetic learner profiles, one known gap per profile, and a 12-question budget. Fixed
+order uses ascending difficulty and question ID. Random order shuffles the same bank using
+seed `20261125 + trial`. A missed gap counts as 13 questions. Mastery MAE includes
+unassessed skills at their initial estimate of 0.5.
+
+From `backend/`, run `mvn "-DselectionBenchmark=true" verify` for the extended benchmark and CSV export. See [verification](docs/VERIFICATION_REPORT.md) for the measured trade-off and the conditions that produced it.
+
+For grader evaluation, first complete the gold labels for the selected split and configure
+the backend model environment variables above. From `backend/`, run:
+
+```powershell
+$env:GRADER_EVAL_SPLIT = 'dev'
+mvn "-Dtest=GraderEvaluationTest" test
+Remove-Item Env:GRADER_EVAL_SPLIT
+```
+
+The runner writes one outcome per case to a new `target/grader-*.jsonl` file. Use
+`test_seen` and `test_unseen` once the model configurations are fixed. From the repo root,
+run `python dataset/scripts/score_grader.py backend/target/<run-file>.jsonl` for grading
+accuracy, label precision/recall/F1, validation failures, and median latency.

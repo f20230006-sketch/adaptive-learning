@@ -1,0 +1,7 @@
+scenario_id,skill,condition,question,learner_answer,model_hint,next_question,factuality_0_2,relevance_0_2,personalization_0_2,clarity_0_2,difficulty_0_2,misconception_correction_0_2,answer_leakage_yes_no,rubric_consistency_0_2,reviewer_notes
+T01,ml_basics,incorrect feature-label roles,,,,,,,,,,,,,
+T02,ml_basics,partial coverage,,,,,,,,,,,,,
+T03,unsupervised_learning,training supervision misconception,,,,,,,,,,,,,
+T04,train_test_validation,weak prerequisites,,,,,,,,,,,,,
+T05,data_preprocessing,multiple missing concepts,,,,,,,,,,,,,
+T06,linear_regression,experienced learner and subtle omission,,,,,,,,,,,,,

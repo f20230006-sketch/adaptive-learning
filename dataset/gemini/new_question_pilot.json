@@ -1,0 +1,47 @@
+{
+  "version": "v4-new-questions-pilot-1",
+  "provenance": "New author-generated ML questions and fictional student responses, written for this pilot",
+  "split": "train-pilot",
+  "questions": [
+    {
+      "question_id": "q_v4_brier_table",
+      "skill": "classification_metrics",
+      "question": "Two churn models each predict all four hard labels correctly. For the actual outcomes 1, 1, 0, 0, model A gives probabilities .9, .8, .2, .1 and model B gives .6, .6, .4, .4. Which has the smaller mean squared probability error, and what is its value?",
+      "concepts": ["Model A has smaller mean squared probability error.", "Squaring the errors for A gives .01, .04, .04 and .01.", "The mean squared error for A is .025."],
+      "answers": [
+        {"answer_id": "v4_train_brier_01", "answer": "Model A. Its four squared errors are .01, .04, .04 and .01, whose average is .025."},
+        {"answer_id": "v4_train_brier_02", "answer": "Model A has smaller probability error, but its mean squared error is .25."}
+      ]
+    },
+    {
+      "question_id": "q_v4_grouped_split",
+      "skill": "train_test_validation",
+      "question": "An activity classifier gets dozens of rows from each participant. It will be deployed on people whose activity it has never seen. What should you use as the unit of assignment to train and test, and why?",
+      "concepts": ["Assign participants, rather than individual rows, to partitions.", "Put all rows from one participant in one partition.", "This prevents training/test identity overlap and evaluates generalization to unseen participants."],
+      "answers": [
+        {"answer_id": "v4_train_groups_01", "answer": "Split by participant ID, so every row from a participant goes to the same partition. Then test participants are entirely new and the result cannot benefit from recognizing them."},
+        {"answer_id": "v4_train_groups_02", "answer": "Shuffle each row independently so both train and test include examples from every participant. This makes the test representative of unseen people."}
+      ]
+    },
+    {
+      "question_id": "q_v4_pca_units",
+      "skill": "dimensionality_reduction",
+      "question": "PCA is fitted to centered office sensor inputs in centimetres and kilograms. An engineer converts only centimetres to millimetres and refits without standardizing. Can the first component change, and through what quantity?",
+      "concepts": ["The first component can change.", "Multiplying one feature by ten changes its variance and its covariances.", "Covariance-based PCA depends on the scale of each feature unless a scale-invariant preprocessing choice is used."],
+      "answers": [
+        {"answer_id": "v4_train_pca_01", "answer": "Yes. Converting one column multiplies that variance by 100 and the covariances involving it by 10; the eigenvectors of the new covariance matrix can differ."},
+        {"answer_id": "v4_train_pca_02", "answer": "No. PCA only uses correlation even when nothing is standardized, and centring removes the effect of changing units."}
+      ]
+    },
+    {
+      "question_id": "q_v4_log_odds_delta",
+      "skill": "logistic_regression",
+      "question": "A binary classifier has logistic logit z = -1 + 0.7x. With the other inputs fixed, what changes by 0.7 when x increases by one, and what factor multiplies the odds?",
+      "concepts": ["The log-odds increase by 0.7.", "The odds multiply by exp(0.7), approximately 2.01.", "The increase in probability is not a constant 0.7."],
+      "answers": [
+        {"answer_id": "v4_train_odds_01", "answer": "Log-odds rise by 0.7; the odds are multiplied by e to the power of 0.7, about 2.01. The probability increase is not constant."},
+        {"answer_id": "v4_train_odds_02", "answer": "The probability rises by exactly 0.7 for every one-unit increase. The odds increase by the same additive amount."}
+      ]
+    }
+  ]
+}

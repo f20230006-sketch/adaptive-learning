@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,10 +23,24 @@ import org.springframework.web.server.ResponseStatusException;
 public class AssessmentService {
     private final CatalogService catalog;
     private final ModelGateway modelGateway;
+    private final DiagnosticSelection diagnosticSelection;
+    private final boolean hybrid;
 
     public AssessmentService(CatalogService catalog, ModelGateway modelGateway) {
+        this(catalog, modelGateway, "original");
+    }
+
+    @Autowired
+    public AssessmentService(CatalogService catalog, ModelGateway modelGateway,
+            @Value("${ASSESSMENT_POLICY:original}") String policy) {
         this.catalog = catalog;
         this.modelGateway = modelGateway;
+        this.diagnosticSelection = new DiagnosticSelection(catalog);
+        this.hybrid = switch (policy) {
+            case "original" -> false;
+            case "hybrid" -> true;
+            default -> throw new IllegalArgumentException("ASSESSMENT_POLICY must be original or hybrid");
+        };
     }
 
     public AssessmentState start() {
@@ -36,14 +52,38 @@ public class AssessmentService {
     }
 
     public Question nextQuestion(AssessmentState state) {
+        var selection = selection(state);
+        return selection == null ? null : selection.question();
+    }
+
+    DiagnosticSelection.Selection selection(AssessmentState state) {
+        if (hybrid) {
+            validateState(state);
+            return diagnosticSelection.select(state, true, true);
+        }
+        Question selected = nextQuestion(state, true, true, true);
+        return selected == null ? null
+                : new DiagnosticSelection.Selection(selected, DiagnosticSelection.Purpose.INSTRUCTION);
+    }
+
+    AssessmentState nextPractice(AssessmentState state) {
+        if (selection(state) != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Finish the current assessment first");
+        }
+        return new AssessmentState(state.skills(), List.of());
+    }
+
+    Question nextQuestion(AssessmentState state, boolean usePrerequisites,
+            boolean allowReassessment, boolean useDifficultyPenalty) {
         validateState(state);
-        if (!state.answeredQuestionIds().isEmpty()) {
+        if (allowReassessment && !state.answeredQuestionIds().isEmpty()) {
             String lastId = state.answeredQuestionIds().get(state.answeredQuestionIds().size() - 1);
             Question lastQuestion = catalog.question(lastId);
             if (state.skills().get(lastQuestion.skill()).mastery() < 0.75) {
                 Question reassessment = catalog.questions().stream()
                         .filter(question -> question.skill().equals(lastQuestion.skill()))
                         .filter(question -> !state.answeredQuestionIds().contains(question.id()))
+                        .filter(question -> !usePrerequisites || prerequisitesMet(question, state))
                         .min(Comparator.comparing(Question::id))
                         .orElse(null);
                 if (reassessment != null) {
@@ -53,11 +93,14 @@ public class AssessmentService {
         }
         return catalog.questions().stream()
                 .filter(question -> !state.answeredQuestionIds().contains(question.id()))
-                .filter(question -> question.prerequisites().stream()
-                        .allMatch(id -> state.skills().get(id).mastery() >= 0.6))
-                .max(Comparator.comparingDouble((Question question) -> priority(question, state))
+                .filter(question -> !usePrerequisites || prerequisitesMet(question, state))
+                .max(Comparator.comparingDouble((Question question) -> priority(question, state, useDifficultyPenalty))
                         .thenComparing(Question::id, Comparator.reverseOrder()))
                 .orElse(null);
+    }
+
+    private boolean prerequisitesMet(Question question, AssessmentState state) {
+        return question.prerequisites().stream().allMatch(id -> state.skills().get(id).mastery() >= 0.6);
     }
 
     public AnswerResult answer(String questionId, String answer, AssessmentState state) {
@@ -69,16 +112,12 @@ public class AssessmentService {
         if (question == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown question");
         }
-        Question expected = nextQuestion(state);
-        if (expected == null || !expected.id().equals(questionId)) {
+        var expected = selection(state);
+        if (expected == null || !expected.question().id().equals(questionId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Answer the current question first");
         }
 
-        Set<String> allowedSkillIds = skillWithPrerequisites(question.skill());
-        List<Misconception> allowedMisconceptions = catalog.misconceptionsFor(question);
-        AnswerEvaluation evaluation =
-                modelGateway.evaluate(question, answer, allowedSkillIds, allowedMisconceptions);
-        validateEvaluation(evaluation, state, allowedMisconceptions);
+        AnswerEvaluation evaluation = grade(question, answer);
         Map<String, SkillProgress> updatedSkills = new HashMap<>(state.skills());
         updatedSkills.put(question.skill(),
                 state.skills().get(question.skill()).withScore(evaluation.correctness()));
@@ -86,15 +125,27 @@ public class AssessmentService {
         answered.add(question.id());
         AssessmentState updated = new AssessmentState(Map.copyOf(updatedSkills), List.copyOf(answered));
         String hint = evaluation.correctness() < 0.75
+                && expected.purpose() != DiagnosticSelection.Purpose.DIAGNOSTIC
                 ? modelGateway.generateHint(question, answer, evaluation)
                 : null;
-        return new AnswerResult(updated, evaluation, hint, nextQuestion(updated));
+        var next = selection(updated);
+        return new AnswerResult(updated, evaluation, hint, next == null ? null : next.question(),
+                next == null ? null : next.purpose().name());
     }
 
-    private double priority(Question question, AssessmentState state) {
+    AnswerEvaluation grade(Question question, String answer) {
+        Set<String> allowedSkillIds = skillWithPrerequisites(question.skill());
+        List<Misconception> allowedMisconceptions = catalog.misconceptionsFor(question);
+        AnswerEvaluation evaluation = modelGateway.evaluate(question, answer, allowedSkillIds, allowedMisconceptions);
+        validateEvaluation(evaluation, allowedSkillIds, allowedMisconceptions);
+        return evaluation;
+    }
+
+    private double priority(Question question, AssessmentState state, boolean useDifficultyPenalty) {
         SkillProgress progress = state.skills().get(question.skill());
         return 2 * (1 - progress.mastery()) + progress.uncertainty()
-                + (progress.attempts() == 0 ? 0.3 : 0) - 0.2 * question.difficulty();
+                + (progress.attempts() == 0 ? 0.3 : 0)
+                - (useDifficultyPenalty ? 0.2 * question.difficulty() : 0);
     }
 
     private void validateState(AssessmentState state) {
@@ -145,7 +196,7 @@ public class AssessmentService {
         }
     }
 
-    private void validateEvaluation(AnswerEvaluation evaluation, AssessmentState state,
+    private void validateEvaluation(AnswerEvaluation evaluation, Set<String> allowedSkillIds,
             List<Misconception> allowedMisconceptions) {
         Set<String> allowedMisconceptionIds = new LinkedHashSet<>();
         for (Misconception misconception : allowedMisconceptions) {
@@ -164,8 +215,9 @@ public class AssessmentService {
                 || evaluation.evidence() == null || evaluation.evidence().isBlank()
                 || evaluation.skillsDemonstrated().stream().anyMatch(Objects::isNull)
                 || evaluation.skillsMissing().stream().anyMatch(Objects::isNull)
-                || !state.skills().keySet().containsAll(evaluation.skillsDemonstrated())
-                || !state.skills().keySet().containsAll(evaluation.skillsMissing())) {
+                || !allowedSkillIds.containsAll(evaluation.skillsDemonstrated())
+                || !allowedSkillIds.containsAll(evaluation.skillsMissing())
+                || evaluation.skillsDemonstrated().stream().anyMatch(evaluation.skillsMissing()::contains)) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Model returned invalid evaluation");
         }
     }
@@ -174,5 +226,6 @@ public class AssessmentService {
             AssessmentState state,
             AnswerEvaluation evaluation,
             String hint,
-            Question nextQuestion) {}
+            Question nextQuestion,
+            String nextPurpose) {}
 }

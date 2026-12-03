@@ -9,8 +9,14 @@ frontend/dist/
 
 # dataset: generated annotator export, not committed
 dataset/labelling_sheet.csv
+dataset/second_review_labelling_sheet.csv
 
 # python bytecode
 __pycache__/
 *.pyc
 dataset/humanize_sheet.csv
+.model-cache/
+.model-deps/
+.model-venv/
+.experiment-runs/
+.demo-data/

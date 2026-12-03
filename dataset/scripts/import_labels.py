@@ -50,6 +50,13 @@ def parse_misconceptions(raw, offered, where, errors):
     return labels
 
 
+def rubric_score(coverage, cap):
+    points = 2 * coverage.count("met") + coverage.count("partial")
+    size = len(coverage)
+    rounded = ((4 * points + size - 1) // (2 * size)) / 4
+    return min(rounded, {"none": 1, "core misconception": .5, "other incorrect claim": .75}[cap])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("sheet")
@@ -69,11 +76,16 @@ def main():
     errors = []
     applied = 0
     skipped = 0
+    seen = set()
 
     with open(arguments.sheet, "r", encoding="utf-8", newline="") as handle:
         for line_number, record in enumerate(csv.DictReader(handle), 2):
             answer_id = (record.get("answer_id") or "").strip()
             where = "%s line %d" % (os.path.basename(arguments.sheet), line_number)
+            if answer_id in seen:
+                errors.append("%s: duplicate answer_id %r" % (where, answer_id))
+                continue
+            seen.add(answer_id)
             row = by_id.get(answer_id)
             if row is None:
                 errors.append("%s: unknown answer_id %r" % (where, answer_id))
@@ -104,6 +116,15 @@ def main():
                 errors.append("%s: correctness is required once any concept is filled in" % where)
 
             labels = parse_misconceptions(record.get("misconceptions"), offered, where, errors)
+            evidence = (record.get("evidence") or "").strip()
+            cap = (record.get("cap") or "").strip()
+            if "evidence" in record and not evidence:
+                errors.append("%s: evidence is required" % where)
+            if "cap" in record:
+                if cap not in {"none", "core misconception", "other incorrect claim"}:
+                    errors.append("%s: unknown correctness cap" % where)
+                elif correctness != rubric_score(coverage, cap) or (labels and cap != "core misconception"):
+                    errors.append("%s: score, concept statuses and cap disagree" % where)
             entry = {
                 "annotator": arguments.annotator,
                 "concept_coverage": coverage,
@@ -111,6 +132,10 @@ def main():
                 "misconceptions": labels,
                 "notes": (record.get("notes") or "").strip(),
             }
+            if evidence:
+                entry["evidence"] = evidence
+            if cap:
+                entry["cap"] = cap
             existing = [item for item in row.get("labels", [])
                         if item.get("annotator") == arguments.annotator]
             row["labels"] = [item for item in row.get("labels", [])
