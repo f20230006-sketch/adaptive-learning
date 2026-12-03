@@ -16,8 +16,8 @@ public class CatalogController {
 
     @GetMapping
     public CatalogSummary summary() {
-        return new CatalogSummary(catalog.skills(), catalog.questions().size());
+        return new CatalogSummary(catalog.skills(), catalog.questions().size(), catalog.version());
     }
 
-    public record CatalogSummary(List<Skill> skills, int questionCount) {}
+    public record CatalogSummary(List<Skill> skills, int questionCount, String version) {}
 }

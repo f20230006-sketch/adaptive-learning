@@ -3,7 +3,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const [runtime, skill, assets, screenshotPath, build, output] = process.argv.slice(2).map(p => path.resolve(p))
-const [v2Summary, v2Figures] = process.argv.slice(8)
+const [v2Summary, v2Figures, releaseMode] = process.argv.slice(8)
 process.env.RUNTIME_NODE_MODULES ??= path.join(runtime, 'node/node_modules')
 const { Presentation, PresentationFile } = await import(pathToFileURL(
   path.join(runtime, 'node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs')).href)
@@ -89,7 +89,7 @@ notes(cover, ['Yuvaraj, 0:00–0:30. Open with the difference between spotting a
 if (v2Summary) {
   const { buildV3 } = await import('./build_presentation_v3_body.mjs')
   const summary = JSON.parse(await fs.readFile(v2Summary, 'utf8'))
-  await buildV3({ deck, slide, blocks, notes, text, rect, addImage, screenshotPath, summary, navy, muted,
+  await buildV3({ deck, slide, blocks, notes, text, rect, addImage, screenshotPath, summary, navy, muted, unified: releaseMode === "unified",
     assetPath: name => path.join(v2Figures, name) })
 } else {
 let s = await slide('What we built', 'A free-response assessment loop for Machine Learning fundamentals')

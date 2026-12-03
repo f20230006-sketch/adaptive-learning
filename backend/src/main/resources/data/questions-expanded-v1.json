@@ -1,0 +1,571 @@
+{
+  "questions": [
+    {
+      "id": "q_ml_basics_001",
+      "question": "What does it mean to say a program learns from data instead of following rules a programmer wrote by hand?",
+      "skill": "ml_basics",
+      "difficulty": 0.2,
+      "type": "conceptual",
+      "prerequisites": [],
+      "expected_concepts": ["patterns inferred from examples", "no rule written for each case", "the model generalizes to new inputs"]
+    },
+    {
+      "id": "q_ml_basics_002",
+      "question": "What is the difference between supervised and unsupervised learning?",
+      "skill": "ml_basics",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": [],
+      "expected_concepts": ["labeled training examples", "unlabeled data", "prediction versus pattern discovery"]
+    },
+    {
+      "id": "q_ml_basics_003",
+      "question": "In a table of data used to train a model, what is the difference between a feature and the label? Give an everyday example of each.",
+      "skill": "ml_basics",
+      "difficulty": 0.15,
+      "type": "conceptual",
+      "prerequisites": [],
+      "expected_concepts": ["a feature is an input the model reads about an example", "the label, or target, is the value the model is meant to produce for that example", "which column is the label is a choice about the task, not a property of the data", "a worked everyday example, such as using a flat's size and neighbourhood as features and its monthly rent as the label"]
+    },
+    {
+      "id": "q_supervised_002",
+      "question": "A company has past emails labeled spam or not spam. Is predicting labels for new emails supervised learning? Explain.",
+      "skill": "supervised_learning",
+      "difficulty": 0.5,
+      "type": "scenario",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["known labels", "training on examples", "predicting labels for new data"]
+    },
+    {
+      "id": "q_supervised_003",
+      "question": "In supervised learning, what job does the target value do while the model is training, and what happens at prediction time when no target is available?",
+      "skill": "supervised_learning",
+      "difficulty": 0.65,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["the target supplies the error signal during training", "the model learns a mapping from inputs to target", "at prediction time the target is unknown and is what the model outputs"]
+    },
+    {
+      "id": "q_unsupervised_001",
+      "question": "What makes a learning task unsupervised?",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["no target labels", "discovering structure or patterns"]
+    },
+    {
+      "id": "q_unsupervised_002",
+      "question": "You have customer records without categories. What can an unsupervised method help you discover?",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.5,
+      "type": "scenario",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["unlabeled data", "groups or patterns", "no known correct category"]
+    },
+    {
+      "id": "q_data_preprocessing_001",
+      "question": "Why does raw data usually need preparation before a model is trained on it? Describe two concrete problems that preparation addresses.",
+      "skill": "data_preprocessing",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["missing or invalid values", "features measured on very different scales or units", "categories and text are not numeric", "preparation changes what the model can learn, not just how the data looks"]
+    },
+    {
+      "id": "q_data_preprocessing_002",
+      "question": "A dataset has a city column with values like Delhi and Mumbai. Why can most models not use that column as it stands, and what has to happen first?",
+      "skill": "data_preprocessing",
+      "difficulty": 0.55,
+      "type": "scenario",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["models consume numbers, not category names", "the column must be encoded", "numbering categories 1, 2, 3 implies an order and spacing that do not exist", "one-hot style encoding avoids inventing an order; plain integer codes suit only genuinely ordered categories"]
+    },
+    {
+      "id": "q_train_test_validation_001",
+      "question": "Why is a model's accuracy on the data it was trained on a poor measure of how good the model is? What is measured instead?",
+      "skill": "train_test_validation",
+      "difficulty": 0.35,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning"],
+      "expected_concepts": ["the model has already seen those examples", "memorization is not generalization", "training accuracy is optimistically biased", "performance is measured on held-out data the model did not train on"]
+    },
+    {
+      "id": "q_train_test_validation_002",
+      "question": "You repeatedly adjust your model, re-check it on the test set, and stop when the test score looks good. What is wrong with the number you would report, and what should you have used instead?",
+      "skill": "train_test_validation",
+      "difficulty": 0.75,
+      "type": "misconception",
+      "prerequisites": ["ml_basics", "supervised_learning"],
+      "expected_concepts": ["the test set is no longer unseen once it guides decisions", "choices have been fitted to the test set, so the score is optimistic", "a separate validation set (or cross-validation on the training data) should drive tuning", "the test set is used once, at the end"]
+    },
+    {
+      "id": "q_train_test_validation_003",
+      "question": "You standardize all features using the mean and standard deviation of the whole dataset, then split into train and test sets. What is wrong with this order, and what should you do instead?",
+      "skill": "train_test_validation",
+      "difficulty": 0.8,
+      "type": "scenario",
+      "prerequisites": ["ml_basics", "supervised_learning", "data_preprocessing"],
+      "expected_concepts": ["test-set information leaks into the training step", "the statistics should be computed on the training data only", "the same transform is then applied to the test data"]
+    },
+    {
+      "id": "q_linear_regression_001",
+      "question": "What kind of prediction does linear regression produce, and what does the model actually learn from the data?",
+      "skill": "linear_regression",
+      "difficulty": 0.3,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning"],
+      "expected_concepts": ["a continuous numeric output", "a coefficient per feature plus an intercept", "it fits a linear relationship between features and target", "coefficients are chosen to minimize the squared error between predictions and targets"]
+    },
+    {
+      "id": "q_linear_regression_002",
+      "question": "A fitted model has a coefficient of +2.5 on years of experience when predicting salary. What does that tell you, and what does it not tell you?",
+      "skill": "linear_regression",
+      "difficulty": 0.6,
+      "type": "scenario",
+      "prerequisites": ["ml_basics", "supervised_learning"],
+      "expected_concepts": ["one more year is associated with a 2.5 unit higher predicted salary (holding any other features fixed)", "the size depends on the units and scale of the feature", "it is an association in this fitted model, not proof that experience causes the change"]
+    },
+    {
+      "id": "q_gradient_descent_001",
+      "question": "Gradient descent is often described as walking downhill. In that picture, what is the hill, and what does taking a step mean?",
+      "skill": "gradient_descent",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "linear_regression"],
+      "expected_concepts": ["the surface is the loss as a function of the model's parameters", "a step changes the parameters in the direction that reduces the loss", "descent moves toward parameter values with minimum loss, not toward any data point"]
+    },
+    {
+      "id": "q_gradient_descent_002",
+      "question": "Your training loss jumps up and down and never settles. You then make the learning rate very small and the loss barely moves at all. Explain both behaviors.",
+      "skill": "gradient_descent",
+      "difficulty": 0.75,
+      "type": "scenario",
+      "prerequisites": ["ml_basics", "supervised_learning", "linear_regression"],
+      "expected_concepts": ["the learning rate sets how far each step moves the parameters", "too large a step overshoots the minimum and can diverge", "too small a step makes progress very slow", "the learning rate is a trade-off, not simply a speed setting"]
+    },
+    {
+      "id": "q_overfitting_regularization_001",
+      "question": "What is overfitting, and how would you spot it by comparing training and validation scores?",
+      "skill": "overfitting_regularization",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "train_test_validation", "linear_regression"],
+      "expected_concepts": ["the model fits noise and specifics of the training data", "training error keeps falling while validation error stops falling or rises", "it generalizes poorly to new data"]
+    },
+    {
+      "id": "q_overfitting_regularization_002",
+      "question": "Regularization is described as penalizing complexity. What exactly is penalized, and why does deliberately fitting the training data less well help?",
+      "skill": "overfitting_regularization",
+      "difficulty": 0.85,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "train_test_validation", "linear_regression"],
+      "expected_concepts": ["the penalty targets model complexity, typically the size of the coefficients (L1/L2), and is added to the training objective", "large weights that chase individual training points are discouraged", "a little training accuracy is traded for better performance on unseen data"]
+    },
+    {
+      "id": "q_classification_001",
+      "question": "What is classification in machine learning? Give an example of a predicted class.",
+      "skill": "classification",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning"],
+      "expected_concepts": ["discrete class label", "labeled examples", "prediction for unseen input"]
+    },
+    {
+      "id": "q_classification_002",
+      "question": "Would predicting a house price be classification? Explain why or why not.",
+      "skill": "classification",
+      "difficulty": 0.6,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "supervised_learning", "linear_regression"],
+      "expected_concepts": ["a house price is a continuous number, not one of a fixed set of categories", "predicting a continuous number is regression", "classification predicts a discrete class label", "it would only be classification if prices were grouped into discrete bands, such as low, medium and high"]
+    },
+    {
+      "id": "q_logistic_regression_001",
+      "question": "Logistic regression has regression in its name but is used for classification. What does it actually output, and how do you get a class label from that output?",
+      "skill": "logistic_regression",
+      "difficulty": 0.45,
+      "type": "misconception",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification"],
+      "expected_concepts": ["it outputs a probability between 0 and 1", "a weighted sum of features is squashed into that range", "a threshold turns the probability into a class", "the threshold is a choice, not a fixed part of the model"]
+    },
+    {
+      "id": "q_logistic_regression_002",
+      "question": "Why not simply fit a straight line to a 0/1 target and round the result to the nearer of the two? What does logistic regression do differently?",
+      "skill": "logistic_regression",
+      "difficulty": 0.7,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification"],
+      "expected_concepts": ["a straight line is unbounded and predicts values below 0 and above 1", "those values cannot be read as probabilities", "logistic regression bounds the output with the logistic function", "it is fitted with a loss suited to probabilities rather than squared error"]
+    },
+    {
+      "id": "q_neural_network_basics_001",
+      "question": "How is a single unit in a neural network similar to logistic regression, and what does stacking many units into layers add?",
+      "skill": "neural_network_basics",
+      "difficulty": 0.5,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification", "logistic_regression"],
+      "expected_concepts": ["a unit is a weighted sum passed through a nonlinear activation, like logistic regression", "hidden layers build intermediate features rather than reading raw inputs only", "the stack can represent relationships a single linear boundary cannot"]
+    },
+    {
+      "id": "q_neural_network_basics_002",
+      "question": "If you removed every activation function from a deep network and left only the layers of weights, what kind of model would you be left with? Explain why.",
+      "skill": "neural_network_basics",
+      "difficulty": 0.85,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification", "logistic_regression"],
+      "expected_concepts": ["one linear transformation applied after another is still a linear transformation", "the whole stack collapses to something a single linear layer could express", "the nonlinearity is what makes depth add representational power"]
+    },
+    {
+      "id": "q_classification_metrics_001",
+      "question": "A condition affects 1 person in 100. A model predicts not affected for everybody and reports 99% accuracy. Why is that number misleading, and which measurements would expose the problem?",
+      "skill": "classification_metrics",
+      "difficulty": 0.45,
+      "type": "scenario",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification", "train_test_validation"],
+      "expected_concepts": ["the classes are heavily imbalanced", "accuracy is dominated by the majority class", "the model never identifies a single affected case, so recall for that class is zero (and precision for it is zero or undefined)", "precision, recall, or F1 per class reveal it"]
+    },
+    {
+      "id": "q_classification_metrics_002",
+      "question": "Explain the trade-off between precision and recall using a spam filter, and say when you would favor each.",
+      "skill": "classification_metrics",
+      "difficulty": 0.7,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification", "train_test_validation"],
+      "expected_concepts": ["precision is the share of flagged mail that really is spam", "recall is the share of all spam that was caught", "moving the decision threshold raises one and lowers the other", "favor precision when wrongly blocking real mail is costly, recall when missed spam is costly"]
+    },
+    {
+      "id": "q_decision_trees_001",
+      "question": "How does a decision tree arrive at a prediction for a new example?",
+      "skill": "decision_trees",
+      "difficulty": 0.35,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification"],
+      "expected_concepts": ["a sequence of tests on feature values, starting at the root", "each answer selects a branch", "the leaf that is reached supplies the prediction"]
+    },
+    {
+      "id": "q_decision_trees_002",
+      "question": "A tree grown until every leaf contains a single class reaches 100% accuracy on its training data. Why is that usually bad news, and what is done about it?",
+      "skill": "decision_trees",
+      "difficulty": 0.65,
+      "type": "scenario",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification"],
+      "expected_concepts": ["the tree has memorized individual training examples", "perfect training accuracy says nothing about new data and usually signals overfitting", "growth is restricted by limiting depth or requiring a minimum number of examples per leaf, or by pruning afterwards"]
+    },
+    {
+      "id": "q_decision_trees_003",
+      "question": "When growing a tree, how does the algorithm decide which feature and threshold to split on at each step, and does that guarantee the best possible tree overall?",
+      "skill": "decision_trees",
+      "difficulty": 0.7,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "supervised_learning", "classification"],
+      "expected_concepts": ["it picks the split that makes the child nodes purer, for example lower Gini impurity or entropy", "candidate splits are compared at each node", "the choice is greedy, one step at a time, with no guarantee of a globally best tree"]
+    },
+    {
+      "id": "q_clustering_001",
+      "question": "How is clustering different from classification?",
+      "skill": "clustering",
+      "difficulty": 0.4,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "unsupervised_learning"],
+      "expected_concepts": ["no class labels for clustering", "grouping by similarity", "labeled classes for classification"]
+    },
+    {
+      "id": "q_clustering_002",
+      "question": "Some clustering methods ask you to choose the number of groups in advance; k-means is one of them. Does supplying that number make the method supervised? Explain.",
+      "skill": "clustering",
+      "difficulty": 0.6,
+      "type": "misconception",
+      "prerequisites": ["ml_basics", "unsupervised_learning"],
+      "expected_concepts": ["the number of groups is a setting you choose, not a label attached to any example", "no example arrives with a known correct group", "the method stays unsupervised"]
+    },
+    {
+      "id": "q_dimensionality_reduction_001",
+      "question": "What problem does dimensionality reduction solve, and what does it cost you?",
+      "skill": "dimensionality_reduction",
+      "difficulty": 0.5,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics", "unsupervised_learning", "data_preprocessing"],
+      "expected_concepts": ["very many features bring redundancy and noise and are hard to visualize", "the data is re-expressed in fewer dimensions while keeping most of its structure", "some information is discarded, and the new dimensions are harder to interpret"]
+    },
+    {
+      "id": "q_dimensionality_reduction_002",
+      "question": "Is keeping your 10 most useful original features the same thing as asking PCA for 10 components? Explain the difference.",
+      "skill": "dimensionality_reduction",
+      "difficulty": 0.85,
+      "type": "comparison",
+      "prerequisites": ["ml_basics", "unsupervised_learning", "data_preprocessing"],
+      "expected_concepts": ["selecting features keeps a subset of the original, interpretable columns", "PCA builds new features as combinations of all the originals", "a component is not any one of the original variables", "selection discards columns, PCA mixes them"]
+    },
+    {
+      "id": "q_ml_basics_004",
+      "question": "A team trains a model to predict delivery times, but it keeps failing on rainy days because the training data has almost no rainy days. Would collecting a lot more data of the same kind fix this? Explain what actually matters.",
+      "skill": "ml_basics",
+      "difficulty": 0.45,
+      "type": "scenario",
+      "prerequisites": [],
+      "expected_concepts": ["the model can only learn patterns that appear in its training data", "more data of the same kind does not add the missing situation", "the data must cover the conditions the model will face"]
+    },
+    {
+      "id": "q_supervised_004",
+      "question": "What two things does every training example need in supervised learning, and what is the model trying to learn from them?",
+      "skill": "supervised_learning",
+      "difficulty": 0.25,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["input features", "a known target or label", "a mapping from inputs to the target that also works on new examples"]
+    },
+    {
+      "id": "q_supervised_005",
+      "question": "You want to predict which customers will cancel next month, but your data has no record of who cancelled in the past. Can you train a supervised model right away? What would you need first?",
+      "skill": "supervised_learning",
+      "difficulty": 0.8,
+      "type": "scenario",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["supervised learning needs past examples where the outcome is known", "the cancellation outcome must be recorded or collected to serve as the label", "without labels you can only explore the data, for example with unsupervised methods"]
+    },
+    {
+      "id": "q_unsupervised_003",
+      "question": "A colleague says the results of an unsupervised method can never be checked because there are no labels. Is that right? Give two ways to judge an unsupervised result.",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.7,
+      "type": "misconception",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["having no labels does not mean having no evaluation", "internal measures, such as how tight and well separated the groups are", "checking usefulness with domain experts or in a later task"]
+    },
+    {
+      "id": "q_unsupervised_004",
+      "question": "Unsupervised methods are sometimes called automatic. Which choices does a person still make, and how can those choices change the result?",
+      "skill": "unsupervised_learning",
+      "difficulty": 0.85,
+      "type": "conceptual",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["which features to include", "how similarity or distance is measured, including how features are scaled", "method settings such as the number of groups", "different choices can produce different results"]
+    },
+    {
+      "id": "q_data_preprocessing_003",
+      "question": "In a dataset, age ranges from 18 to 90 and yearly income from 10,000 to 2,000,000. Why might a distance-based model such as k-nearest neighbours behave badly here, and what preparation helps?",
+      "skill": "data_preprocessing",
+      "difficulty": 0.45,
+      "type": "scenario",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["features with larger ranges dominate the distance calculation", "the small-range feature is effectively ignored", "scaling or standardizing puts features on comparable ranges"]
+    },
+    {
+      "id": "q_data_preprocessing_004",
+      "question": "Someone encodes the colours red, green and blue as 1, 2 and 3 and feeds that column to a linear model. What could go wrong, and what is a better encoding?",
+      "skill": "data_preprocessing",
+      "difficulty": 0.75,
+      "type": "misconception",
+      "prerequisites": ["ml_basics"],
+      "expected_concepts": ["the numbers imply an order and spacing that the colours do not have", "the model may treat green as between red and blue, or blue as larger than red", "one-hot encoding gives each category its own column"]
+    },
+    {
+      "id": "q_train_test_validation_004",
+      "question": "What is k-fold cross-validation, and why might you use it instead of a single train/validation split?",
+      "skill": "train_test_validation",
+      "difficulty": 0.55,
+      "type": "conceptual",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["the data is split into k parts and each part is used once for validation while the rest is used for training", "the k validation scores are averaged", "every example is used for both training and validation", "the estimate is more reliable than a single split, especially with little data"]
+    },
+    {
+      "id": "q_train_test_validation_005",
+      "question": "You run 5-fold cross-validation and get validation accuracies of 0.82, 0.78, 0.80, 0.84 and 0.76. What score would you report, and what does the spread between the folds tell you?",
+      "skill": "train_test_validation",
+      "difficulty": 0.65,
+      "type": "numerical",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["report the mean, 0.80", "the spread from 0.76 to 0.84 shows how much performance depends on which data is held out", "a wide spread means the estimate is less certain"]
+    },
+    {
+      "id": "q_linear_regression_003",
+      "question": "A model predicts house price in thousands as 50 + 3 x area, with area in square metres. What does it predict for an 80 square metre house, and what do the 50 and the 3 mean?",
+      "skill": "linear_regression",
+      "difficulty": 0.45,
+      "type": "numerical",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["the prediction is 50 + 3 x 80 = 290 thousand", "3 is the predicted change in price for each extra square metre", "50 is the intercept, the predicted value when area is zero"]
+    },
+    {
+      "id": "q_linear_regression_004",
+      "question": "When linear regression fits a line, what quantity does it try to make as small as possible, and why are the errors squared?",
+      "skill": "linear_regression",
+      "difficulty": 0.75,
+      "type": "conceptual",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["it minimizes the sum or mean of squared differences between predicted and actual values", "squaring stops positive and negative errors from cancelling out", "squaring penalizes large errors more heavily than small ones"]
+    },
+    {
+      "id": "q_gradient_descent_003",
+      "question": "A weight is 2.0, the gradient of the loss with respect to it is 0.5, and the learning rate is 0.1. What is the weight after one gradient descent step, and why is the gradient subtracted?",
+      "skill": "gradient_descent",
+      "difficulty": 0.55,
+      "type": "numerical",
+      "prerequisites": ["linear_regression", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["the new weight is 2.0 - 0.1 x 0.5 = 1.95", "the gradient points in the direction in which the loss increases", "subtracting it moves the weight in the direction that reduces the loss"]
+    },
+    {
+      "id": "q_gradient_descent_004",
+      "question": "Does gradient descent always find the best possible parameters? Explain when it might not.",
+      "skill": "gradient_descent",
+      "difficulty": 0.9,
+      "type": "misconception",
+      "prerequisites": ["linear_regression", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["it only follows the local slope of the loss", "on a non-convex loss it can stop in a local minimum or flat region", "the result can depend on the starting point and the learning rate", "on a convex loss, such as linear regression's, it can reach the global minimum"]
+    },
+    {
+      "id": "q_overfitting_regularization_003",
+      "question": "Training error keeps falling for 100 epochs, but validation error starts rising after epoch 30. What is happening, and what would you do?",
+      "skill": "overfitting_regularization",
+      "difficulty": 0.55,
+      "type": "scenario",
+      "prerequisites": ["train_test_validation", "supervised_learning", "ml_basics", "linear_regression"],
+      "expected_concepts": ["after about epoch 30 the model is overfitting the training data", "falling training error alone does not mean the model is improving", "stop near epoch 30 (early stopping) or add regularization or simplify the model"]
+    },
+    {
+      "id": "q_overfitting_regularization_004",
+      "question": "A student says their model overfits because they have too much data, so they plan to throw some away. Is this right? Explain.",
+      "skill": "overfitting_regularization",
+      "difficulty": 0.7,
+      "type": "misconception",
+      "prerequisites": ["train_test_validation", "supervised_learning", "ml_basics", "linear_regression"],
+      "expected_concepts": ["overfitting comes from model complexity relative to the signal in the data", "more data usually reduces overfitting rather than causing it", "the fix is a simpler model, regularization or more data, not less data"]
+    },
+    {
+      "id": "q_classification_003",
+      "question": "A model sorts photos of fruit into apple, banana, orange or mango. Is this classification even though there are more than two possible answers? Explain.",
+      "skill": "classification",
+      "difficulty": 0.3,
+      "type": "scenario",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["yes, it predicts one of a fixed set of categories", "classification can have more than two classes", "the output is a category, not a number"]
+    },
+    {
+      "id": "q_classification_004",
+      "question": "Predicting whether tomorrow's temperature will be above 30 degrees versus predicting tomorrow's exact temperature: which is classification and which is regression, and why can the same data support both?",
+      "skill": "classification",
+      "difficulty": 0.75,
+      "type": "comparison",
+      "prerequisites": ["supervised_learning", "ml_basics"],
+      "expected_concepts": ["above 30 or not is classification because the target is a category", "the exact temperature is regression because the target is a continuous number", "the task is set by the kind of target, not by the input data", "a numeric target can be turned into categories with a threshold"]
+    },
+    {
+      "id": "q_logistic_regression_003",
+      "question": "A logistic regression model gives an email a spam probability of 0.62. Which class is predicted with the usual threshold, and what changes if you raise the threshold to 0.8?",
+      "skill": "logistic_regression",
+      "difficulty": 0.55,
+      "type": "numerical",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["with a threshold of 0.5 the email is predicted spam", "with a threshold of 0.8 it is predicted not spam", "the threshold is a choice that trades false positives against false negatives"]
+    },
+    {
+      "id": "q_logistic_regression_004",
+      "question": "What does the sigmoid function do in logistic regression, and why is it needed?",
+      "skill": "logistic_regression",
+      "difficulty": 0.8,
+      "type": "conceptual",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["it maps any real-valued score into the range 0 to 1", "the output can be read as the probability of the positive class", "a plain linear output could fall below 0 or above 1"]
+    },
+    {
+      "id": "q_neural_network_basics_003",
+      "question": "Describe forward propagation: what happens to an input as it passes through a small neural network to produce an output?",
+      "skill": "neural_network_basics",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["logistic_regression", "classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["each unit computes a weighted sum of its inputs plus a bias", "an activation function is applied to that sum", "each layer's outputs become the next layer's inputs until the final output is produced"]
+    },
+    {
+      "id": "q_neural_network_basics_004",
+      "question": "What is backpropagation, and what is its job during training?",
+      "skill": "neural_network_basics",
+      "difficulty": 0.65,
+      "type": "conceptual",
+      "prerequisites": ["logistic_regression", "classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["it computes how much each weight contributed to the error, the gradients", "it works backwards from the output layer using the chain rule", "the gradients are then used to update the weights, for example by gradient descent"]
+    },
+    {
+      "id": "q_neural_network_basics_005",
+      "question": "A classmate says backpropagation and gradient descent are the same thing. How are they related, and how are they different?",
+      "skill": "neural_network_basics",
+      "difficulty": 0.75,
+      "type": "comparison",
+      "prerequisites": ["logistic_regression", "classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["backpropagation computes the gradients of the loss", "gradient descent uses those gradients to update the weights", "they are separate steps that work together in every training iteration"]
+    },
+    {
+      "id": "q_classification_metrics_003",
+      "question": "A classifier flags 50 emails as spam. 40 of them really are spam, and there were 80 spam emails in total. What are its precision and recall?",
+      "skill": "classification_metrics",
+      "difficulty": 0.55,
+      "type": "numerical",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics", "train_test_validation"],
+      "expected_concepts": ["precision is 40 / 50 = 0.8", "recall is 40 / 80 = 0.5", "precision divides by predicted positives and recall divides by actual positives"]
+    },
+    {
+      "id": "q_classification_metrics_004",
+      "question": "With precision 0.8 and recall 0.5, what is the F1-score, and why is F1 used instead of the ordinary average of the two?",
+      "skill": "classification_metrics",
+      "difficulty": 0.65,
+      "type": "numerical",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics", "train_test_validation"],
+      "expected_concepts": ["F1 = 2 x 0.8 x 0.5 / (0.8 + 0.5), about 0.62", "F1 is the harmonic mean of precision and recall", "F1 stays low when either one is low, unlike the ordinary average of 0.65"]
+    },
+    {
+      "id": "q_classification_metrics_005",
+      "question": "For a cancer screening test, would you rather have high precision or high recall? What does your choice cost?",
+      "skill": "classification_metrics",
+      "difficulty": 0.85,
+      "type": "scenario",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics", "train_test_validation"],
+      "expected_concepts": ["prefer high recall so that few real cases are missed", "a missed case (false negative) is very costly here", "the cost is more false alarms, that is lower precision", "the balance is set by the decision threshold"]
+    },
+    {
+      "id": "q_decision_trees_004",
+      "question": "A loan-approval tree first splits on income above 50,000, then on credit score above 700. Walk through how it handles an applicant with income 60,000 and credit score 650, and say what each internal node does.",
+      "skill": "decision_trees",
+      "difficulty": 0.5,
+      "type": "scenario",
+      "prerequisites": ["classification", "supervised_learning", "ml_basics"],
+      "expected_concepts": ["each internal node tests one feature against a threshold", "the applicant passes the income test (60,000 > 50,000) and fails the credit score test (650 is not above 700)", "the prediction is the class of the leaf the applicant reaches"]
+    },
+    {
+      "id": "q_clustering_003",
+      "question": "Describe the steps that k-means repeats to group data points.",
+      "skill": "clustering",
+      "difficulty": 0.5,
+      "type": "conceptual",
+      "prerequisites": ["unsupervised_learning", "ml_basics"],
+      "expected_concepts": ["start with k centroids", "assign each point to its nearest centroid", "move each centroid to the mean of the points assigned to it", "repeat until the assignments stop changing"]
+    },
+    {
+      "id": "q_clustering_004",
+      "question": "After clustering customers into 4 groups, a manager asks which group is the correct premium-customer class. What is wrong with this expectation?",
+      "skill": "clustering",
+      "difficulty": 0.8,
+      "type": "misconception",
+      "prerequisites": ["unsupervised_learning", "ml_basics"],
+      "expected_concepts": ["clusters are groups found by similarity, not predefined named classes", "a cluster has no meaning until a person interprets it", "different features or a different number of groups would give a different grouping, so there is no single true one"]
+    },
+    {
+      "id": "q_dimensionality_reduction_003",
+      "question": "PCA reduces 50 features to 5 components that keep 92% of the variance. What does that 92% mean, and what has been lost?",
+      "skill": "dimensionality_reduction",
+      "difficulty": 0.6,
+      "type": "scenario",
+      "prerequisites": ["unsupervised_learning", "ml_basics", "data_preprocessing"],
+      "expected_concepts": ["the 5 components capture 92% of the spread in the original data", "the remaining 8% of the variance is discarded", "the reduction is lossy, and the discarded part may matter for some tasks"]
+    },
+    {
+      "id": "q_dimensionality_reduction_004",
+      "question": "Give two practical reasons to reduce many features to a few before training a model or plotting the data.",
+      "skill": "dimensionality_reduction",
+      "difficulty": 0.4,
+      "type": "conceptual",
+      "prerequisites": ["unsupervised_learning", "ml_basics", "data_preprocessing"],
+      "expected_concepts": ["to visualise high-dimensional data in two or three dimensions", "to cut training time and memory", "to remove noise and redundant features that can lead to overfitting"]
+    }
+  ]
+}

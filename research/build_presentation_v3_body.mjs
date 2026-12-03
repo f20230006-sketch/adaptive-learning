@@ -1,5 +1,5 @@
 export async function buildV3({ deck, slide, blocks, notes, text, rect, addImage, assetPath,
-  screenshotPath, summary, navy, muted }) {
+  screenshotPath, summary, navy, muted, unified }) {
   const p = summary.selection.primary
   const mark = (key) => (100 * p[key].recall).toFixed(1)
   const g = summary.grading
@@ -15,14 +15,18 @@ export async function buildV3({ deck, slide, blocks, notes, text, rect, addImage
     text(s, 'Panel heading', head, x + 12, 273, 239, 35, 18, { bold: true, color: navy })
     text(s, 'Problem detail', body, x + 12, 320, 240, 55, 15)
   }
-  blocks(s, [['Dataset and review status', '441 candidate answers, including 90 human edits. The audit found zero approved human gold labels.']],
+  blocks(s, [['Dataset and review status', unified
+      ? 'The app can load 63 questions. Research keeps 441 frozen answers plus 20 separate length probes. Human reference grades are pending.'
+      : '441 candidate answers, including 90 human edits. The audit found zero approved human gold labels.']],
     { y: 455, pitch: 115 })
   notes(s, ['Yuvaraj, 0:30–1:20. Contrast detection coverage with the decision to teach an advanced topic.'],
     ['Iteration 2 protocol, V1 project plan and archived simulation.'])
 
   s = await slide('One loop, two question purposes', 'Each accepted score changes the next selection. A new session retains mastery')
   await addImage(s, assetPath('architecture.png'), 'Learner interface, Spring API, Qwen, catalogue and database', 55, 185, 847, 300)
-  blocks(s, [['Session history', 'The learner can resume practice, inspect dated scores and start a new round after exhaustion.']],
+  blocks(s, [['Session history', unified
+    ? 'Learners can inspect why a question was chosen, why mastery changed and which teaching response appeared.'
+    : 'The learner can resume practice, inspect dated scores and start a new round after exhaustion.']],
     { y: 495, pitch: 115 })
   notes(s, ['Yuvaraj, 1:20–2:15. Trace question, answer, model, grade validation and transactional persistence.'],
     ['Spring Boot assessment controller, React insights and architecture diagram.'])
@@ -84,8 +88,10 @@ export async function buildV3({ deck, slide, blocks, notes, text, rect, addImage
   s = await slide('What the evidence supports', 'A verified local workflow and a measured policy trade-off')
   blocks(s, [
     ['Testable improvement', 'The hybrid recovered diagnostic coverage and retained the instructional prerequisite rule.'],
-    ['Classroom release', 'Use the warmed local stack and the recorded fallback. The last Render check timed out.'],
-    ['Research still open', 'Human gold, independent teaching ratings and learning gains remain open. Keep the original Qwen grader.'],
+    ['Classroom release', unified ? 'The local two-learner rehearsal passed. Learner A received feedback in 11.7 s. The Render health request timed out.'
+      : 'Use the warmed local stack and the recorded fallback. The last Render check timed out.'],
+    ['Research still open', unified ? 'Prompt-v2 awarded 0.75 with 0.90 confidence to a wrong explanation. Original Qwen remains the classroom grader.'
+      : 'Human gold, independent teaching ratings and learning gains remain open. Keep the original Qwen grader.'],
   ])
   notes(s, ['Karishma, 8:55–10:00. Summarize the permission trade-off and invite questions.'],
     ['Local rehearsal, deployment observation, and V2 annotation status.'])
@@ -100,6 +106,27 @@ export async function buildV3({ deck, slide, blocks, notes, text, rect, addImage
   text(s, 'Metric context', 'Timing and uncertainty are reported separately. Simulation does not establish educational benefit.', 60, 567, 850, 53, 14)
   notes(s, ['Backup. Identify the stationary main comparison and the hypothetical +0.15 sensitivity transition.'],
     ['Selection summary, all settings.'])
+
+  if (unified) {
+    s = await slide('The expanded bank reproduced the trade-off', '63 questions, 288 development profiles per condition, budget 12')
+    blocks(s, [
+      ['Gap recall', 'Original adaptive found 19.5% of gaps. Hybrid found 65.9%, diagnostic fixed 71.9%, and diagnostic random 70.2%.'],
+      ['Estimation error', 'Hybrid mean absolute error was 0.138. The simulation recorded zero instructional gate bypasses for hybrid.'],
+      ['Scope', 'These development profiles used added score noise SD 0.12. The 33-question frozen results remain a separate study.'],
+    ])
+    notes(s, ['Backup. The complete expanded development table contains 37,440 policy-profile rows.'],
+      ['Expanded catalogue development CSV and paired summary.'])
+
+    s = await slide('Model agreement needs human review', 'Seventeen matched V4 development answers and twenty separate length probes')
+    blocks(s, [
+      ['Archived acceptance', 'Flash-Lite primary accepted 16/17. Local Gemma and original Qwen each accepted 17/17. GPT-5 nano accepted 13/17.'],
+      ['Annotation and length probes', 'Three blind packets contain 250 decisions across 196 cases. Probe drafts cover 10 short correct and 10 long wrong or misleading answers.'],
+      ['Teaching review', 'Local Qwen returned all four requested teaching formats. Some responses revealed the answer, so independent review remains open.'],
+    ])
+    notes(s, ['Backup. Agreement and format validation do not establish correctness. No new adapter run used these drafts.'],
+      ['V4 matched calibration, unified dataset audit and real local teaching probe.'])
+    return
+  }
 
   s = await slide('Corpus and annotation status', '441 candidate responses, zero human gold labels at audit')
   await addImage(s, assetPath('dataset.png'), 'Distribution of corpus partitions and provenance', 55, 183, 850, 337)

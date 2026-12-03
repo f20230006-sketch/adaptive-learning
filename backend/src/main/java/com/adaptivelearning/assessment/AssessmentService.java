@@ -4,6 +4,7 @@ import com.adaptivelearning.catalog.CatalogService;
 import com.adaptivelearning.catalog.Misconception;
 import com.adaptivelearning.catalog.Question;
 import com.adaptivelearning.catalog.Skill;
+import com.adaptivelearning.model.InterventionType;
 import com.adaptivelearning.model.ModelGateway;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,17 +26,35 @@ public class AssessmentService {
     private final ModelGateway modelGateway;
     private final DiagnosticSelection diagnosticSelection;
     private final boolean hybrid;
+    private final boolean typedTeaching;
+    private final boolean withholdLowConfidence;
 
     public AssessmentService(CatalogService catalog, ModelGateway modelGateway) {
         this(catalog, modelGateway, "original");
     }
 
+    public AssessmentService(CatalogService catalog, ModelGateway modelGateway, String policy) {
+        this(catalog, modelGateway, policy, "hint", "mean");
+    }
+
     @Autowired
     public AssessmentService(CatalogService catalog, ModelGateway modelGateway,
-            @Value("${ASSESSMENT_POLICY:original}") String policy) {
+            @Value("${ASSESSMENT_POLICY:original}") String policy,
+            @Value("${TEACHING_POLICY:hint}") String teaching,
+            @Value("${MASTERY_UPDATE_POLICY:mean}") String masteryUpdate) {
         this.catalog = catalog;
         this.modelGateway = modelGateway;
         this.diagnosticSelection = new DiagnosticSelection(catalog);
+        this.typedTeaching = switch (teaching) {
+            case "hint" -> false;
+            case "typed" -> true;
+            default -> throw new IllegalArgumentException("Unknown TEACHING_POLICY");
+        };
+        this.withholdLowConfidence = switch (masteryUpdate) {
+            case "mean" -> false;
+            case "withhold-low" -> true;
+            default -> throw new IllegalArgumentException("Unknown MASTERY_UPDATE_POLICY");
+        };
         this.hybrid = switch (policy) {
             case "original" -> false;
             case "hybrid" -> true;
@@ -118,19 +137,72 @@ public class AssessmentService {
         }
 
         AnswerEvaluation evaluation = grade(question, answer);
+        SkillProgress previous = state.skills().get(question.skill());
+        boolean withheld = withholdLowConfidence && evaluation.confidence() != null
+                && evaluation.confidence() < 0.60;
+        SkillProgress change = withheld ? previous : previous.withScore(evaluation.correctness());
         Map<String, SkillProgress> updatedSkills = new HashMap<>(state.skills());
-        updatedSkills.put(question.skill(),
-                state.skills().get(question.skill()).withScore(evaluation.correctness()));
+        updatedSkills.put(question.skill(), change);
         List<String> answered = new ArrayList<>(state.answeredQuestionIds());
         answered.add(question.id());
         AssessmentState updated = new AssessmentState(Map.copyOf(updatedSkills), List.copyOf(answered));
-        String hint = evaluation.correctness() < 0.75
-                && expected.purpose() != DiagnosticSelection.Purpose.DIAGNOSTIC
-                ? modelGateway.generateHint(question, answer, evaluation)
-                : null;
+        InterventionType type = expected.purpose() == DiagnosticSelection.Purpose.DIAGNOSTIC || withheld
+                ? null : intervention(question, evaluation, previous, change, answered);
+        String hint = null;
+        if (type != null) {
+            if (typedTeaching) {
+                try {
+                    hint = modelGateway.generateIntervention(type, question, answer, evaluation);
+                } catch (ResponseStatusException error) {
+                    if (!error.getStatusCode().is5xxServerError()) {
+                        throw error;
+                    }
+                    type = null;
+                }
+            } else {
+                hint = modelGateway.generateHint(question, answer, evaluation);
+            }
+        }
         var next = selection(updated);
+        var explanation = new ScoreUpdate(question.skill(), observedMastery(previous), observedMastery(change),
+                withheld ? "WITHHELD_LOW_CONFIDENCE" : "ACCEPTED", selectionReason(next));
         return new AnswerResult(updated, evaluation, hint, next == null ? null : next.question(),
-                next == null ? null : next.purpose().name());
+                next == null ? null : next.purpose().name(), type, explanation);
+    }
+
+    private InterventionType intervention(Question question, AnswerEvaluation grade, SkillProgress previous,
+            SkillProgress current, List<String> answered) {
+        if (!typedTeaching) {
+            return grade.correctness() < 0.75 ? InterventionType.HINT : null;
+        }
+        if (!grade.misconceptions().isEmpty()) {
+            return InterventionType.MISCONCEPTION_CORRECTION;
+        }
+        if (grade.correctness() < 0.60 && current.mastery() < 0.60
+                && catalog.questions().stream().anyMatch(other -> other.prerequisites().contains(question.skill())
+                        && !answered.contains(other.id()))) {
+            return InterventionType.PREREQUISITE_LESSON;
+        }
+        if (grade.correctness() < 0.75) {
+            return InterventionType.HINT;
+        }
+        return previous.attempts() == 0 ? InterventionType.APPLICATION_EXAMPLE : null;
+    }
+
+    private static Double observedMastery(SkillProgress progress) {
+        return progress.attempts() == 0 ? null : progress.mastery();
+    }
+
+    private String selectionReason(DiagnosticSelection.Selection next) {
+        if (next == null) {
+            return "This round has no remaining eligible questions.";
+        }
+        return switch (next.purpose()) {
+            case DIAGNOSTIC -> "This check gathers evidence about an unassessed skill with unmet prerequisites.";
+            case REMEDIATION -> "This eligible follow-up checks a weak foundation before dependent instruction.";
+            case INSTRUCTION -> hybrid ? "This is an eligible question selected for coverage or continued practice."
+                    : "This is an eligible question selected for assessment or continued practice.";
+        };
     }
 
     AnswerEvaluation grade(Question question, String answer) {
@@ -213,6 +285,8 @@ public class AssessmentService {
                 || evaluation.skillsMissing() == null
                 || evaluation.misconceptions() == null
                 || evaluation.evidence() == null || evaluation.evidence().isBlank()
+                || (evaluation.confidence() != null && (!Double.isFinite(evaluation.confidence())
+                        || evaluation.confidence() < 0 || evaluation.confidence() > 1))
                 || evaluation.skillsDemonstrated().stream().anyMatch(Objects::isNull)
                 || evaluation.skillsMissing().stream().anyMatch(Objects::isNull)
                 || !allowedSkillIds.containsAll(evaluation.skillsDemonstrated())
@@ -222,10 +296,13 @@ public class AssessmentService {
         }
     }
 
+    public record ScoreUpdate(String skill, Double previousMastery, Double updatedMastery, String decision,
+            String nextQuestionReason) {}
+
     public record AnswerResult(
             AssessmentState state,
             AnswerEvaluation evaluation,
             String hint,
             Question nextQuestion,
-            String nextPurpose) {}
+            String nextPurpose, InterventionType interventionType, ScoreUpdate scoreUpdate) {}
 }

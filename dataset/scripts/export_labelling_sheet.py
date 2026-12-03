@@ -22,10 +22,11 @@ HIDDEN = ("category", "adversarial_type", "source", "generator", "target_misconc
           "gold", "labels", "adjudicated")
 
 
-def build_rows(seed):
+def build_rows(seed, candidates=None):
     questions, misconceptions, _ = catalog.load_catalog()
     by_question = {}
-    for _, row, _raw in catalog.read_answers():
+    rows = candidates if candidates is not None else (row for _, row, _ in catalog.read_answers())
+    for row in rows:
         if row is not None:
             by_question.setdefault(row["question_id"], []).append(row)
 

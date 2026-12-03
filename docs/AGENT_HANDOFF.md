@@ -62,3 +62,7 @@ The nested repo is `D:\adaptive learning\adaptive-learning`. Starting HEAD and f
 - Local services use model port 18731, API port 8080 and Vite port 5173. Windows rejected port 8081. No production configuration changes or uploads were required.
 - Final verification counted 44 Java tests with 43 passes and one deliberate skip, plus six Python passes and clean frontend lint/build. Two synthetic learners completed real local inference and retained state after restart. The final Edge run verified registration, feedback, sign-out, resume, mobile width and reviewer HTML round trips.
 - Report, slides, editable authorship sources and archive are in the parent submission directory. The official report template was unavailable. The presentation follows the supplied BITS LaTeX source and campus assets. Report contributions as documented ownership, with confirmation pending.
+
+## Unified integration, 3 December 2026
+
+The active checkout is AdaptiveGen_Unified_Work on integration/unified-2026. See TEAM_INTEGRATION_AUDIT.md and INTEGRATION_DECISIONS.md for the exact base, incoming history, dataset disagreements, classroom settings and human gates. The clean release is versioned separately. Recovery ZIP and refs are in AdaptiveGen_Unified_Recovery. The original checkout remains available with its working changes. The unified browser run and restart check passed against original local Qwen and expanded-v1. The prompt-v2 counterexample and all four typed teaching outputs are archived.

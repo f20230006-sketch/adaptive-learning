@@ -60,7 +60,8 @@ class GraderEvaluationTest {
                 result.put("category", row.path("category").asText());
                 result.put("skill", catalog.question(row.path("question_id").asText()).skill());
                 result.set("adversarial_type", row.path("adversarial_type"));
-                result.put("prompt", style.equals("original") ? ChatCompletionsModelGateway.PROMPT_VERSION : "grounded-rubric-v2");
+                result.put("prompt", style.equals("original") ? ChatCompletionsModelGateway.PROMPT_VERSION
+                        : style.equals("prompt-v2") ? "prompt-v2" : "grounded-rubric-v2");
                 result.put("assessment_style", style);
                 result.set("gold", row.path("gold"));
                 try {

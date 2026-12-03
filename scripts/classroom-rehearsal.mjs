@@ -19,7 +19,7 @@ async function prepare(letter) {
   const page = await ctx.newPage()
   const credentials = { email: 'class-demo-' + randomBytes(8).toString('hex') + '@example.test',
     password: randomBytes(24).toString('base64url') }
-  await page.goto('http://127.0.0.1:5173')
+  await page.goto(process.env.ADAPTIVEGEN_DEMO_URL ?? 'http://127.0.0.1:5173')
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByLabel('Full name').fill('Demo learner ' + letter)
   await page.getByLabel('Email address').fill(credentials.email)
@@ -80,6 +80,18 @@ try {
   await b.page.getByRole('button', { name: 'Insights' }).click()
   await b.page.locator('.practice-history li').first().waitFor()
   result.relogin_history = true
+  if (process.env.ADAPTIVEGEN_EXPECT_TYPED === '1') {
+    assert.ok(weak.interventionType && strong.interventionType)
+    assert.equal(weak.scoreUpdate.decision, 'ACCEPTED')
+    assert.equal(strong.scoreUpdate.updatedMastery, strong.evaluation.correctness)
+    result.interventions = [weak.interventionType, strong.interventionType]
+    result.score_explanation_verified = true
+  }
+  if (process.env.ADAPTIVEGEN_RESTART_PRIVATE) {
+    await fs.writeFile(process.env.ADAPTIVEGEN_RESTART_PRIVATE, JSON.stringify([
+      {credentials:a.credentials,state:weak.state,count:1}, {credentials:b.credentials,state:strong.state,count:1},
+    ]))
+  }
   result.status = 'passed'
 } finally {
   await fs.writeFile(path.join(output, 'classroom.json'), JSON.stringify(result, null, 2) + '\n')

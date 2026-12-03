@@ -22,7 +22,8 @@ class HybridBenchmarkTest {
             "isolated", "multiple", "weak_foundation", "uneven", "noisy");
     private static final List<String> POLICIES = List.of("original", "fixed", "random", "strict_fixed",
             "strict_random", "hybrid", "diagnostic_fixed", "diagnostic_random", "no_probes", "no_followup");
-    private final CatalogService catalog = new CatalogService(new ObjectMapper());
+    private final CatalogService catalog = new CatalogService(new ObjectMapper(),
+            System.getProperty("hybridCatalog", "rubrics-v1"));
     private final AssessmentService original = new AssessmentService(catalog, null);
     private final DiagnosticSelection hybrid = new DiagnosticSelection(catalog);
     private final ExtendedSelectionBenchmarkTest profiles = new ExtendedSelectionBenchmarkTest();
@@ -33,13 +34,17 @@ class HybridBenchmarkTest {
     @EnabledIfSystemProperty(named = "hybridBenchmark", matches = "dev|final")
     void runMatchedProfiles() throws Exception {
         String split = System.getProperty("hybridBenchmark");
-        int first = split.equals("dev") ? 20261201 : 20261211;
+        boolean expanded = catalog.version().equals("expanded-v1");
+        if (expanded && !split.equals("dev")) {
+            throw new IllegalArgumentException("Expanded catalogue experiments are development-only");
+        }
+        int first = expanded ? 20261221 : split.equals("dev") ? 20261201 : 20261211;
         int count = split.equals("dev") ? 3 : 5;
         var policies = new ArrayList<>(POLICIES);
         if (split.equals("dev")) {
             policies.addAll(List.of("hybrid_two_followups", "recency", "beta"));
         }
-        try (var writer = Files.newBufferedWriter(Path.of("target", "hybrid-" + split + ".csv"))) {
+        try (var writer = Files.newBufferedWriter(Path.of("target", "hybrid-" + (expanded ? "expanded-v1-" : "") + split + ".csv"))) {
             writer.write("seed,family,replicate,budget,noise,transition,policy,tp,fp,fn,asked,covered,unassessed,"
                     + "first,stopped,diagnostic_unknown,diagnostic_weak,instructional_bypass,"
                     + "instructional_weak,mae,rmse,elapsed_ns\n");

@@ -75,7 +75,7 @@ public class AssessmentController {
                     catalog.question(request.questionId()).skill(), result.evaluation().correctness());
         });
         return new StepResponse(result.state(), publicQuestion(result.nextQuestion(), result.nextPurpose()),
-                result.evaluation(), result.hint());
+                result.evaluation(), result.hint(), result.interventionType(), result.scoreUpdate());
     }
 
     private PublicQuestion publicQuestion(DiagnosticSelection.Selection selection) {
@@ -97,5 +97,11 @@ public class AssessmentController {
             AssessmentState state,
             PublicQuestion question,
             AnswerEvaluation evaluation,
-            String hint) {}
+            String hint,
+            com.adaptivelearning.model.InterventionType interventionType,
+            AssessmentService.ScoreUpdate scoreUpdate) {
+        public StepResponse(AssessmentState state, PublicQuestion question, AnswerEvaluation evaluation, String hint) {
+            this(state, question, evaluation, hint, null, null);
+        }
+    }
 }

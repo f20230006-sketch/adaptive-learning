@@ -1,0 +1,50 @@
+{
+  "guide": "docs/DATASET_GUIDE.md section 7",
+  "rubrics_version": "rubrics-v1",
+  "frozen": false,
+  "questions": {
+    "q_ml_basics_001": "train_pool",
+    "q_ml_basics_002": "train_pool",
+    "q_ml_basics_003": "dev",
+    "q_supervised_002": "train_pool",
+    "q_supervised_003": "test_unseen",
+    "q_unsupervised_001": "train_pool",
+    "q_unsupervised_002": "train_pool",
+    "q_data_preprocessing_001": "train_pool",
+    "q_data_preprocessing_002": "test_unseen",
+    "q_train_test_validation_001": "train_pool",
+    "q_train_test_validation_002": "dev",
+    "q_train_test_validation_003": "train_pool",
+    "q_linear_regression_001": "train_pool",
+    "q_linear_regression_002": "dev",
+    "q_gradient_descent_001": "train_pool",
+    "q_gradient_descent_002": "test_unseen",
+    "q_overfitting_regularization_001": "train_pool",
+    "q_overfitting_regularization_002": "train_pool",
+    "q_classification_001": "train_pool",
+    "q_classification_002": "train_pool",
+    "q_logistic_regression_001": "test_unseen",
+    "q_logistic_regression_002": "train_pool",
+    "q_neural_network_basics_001": "dev",
+    "q_neural_network_basics_002": "train_pool",
+    "q_classification_metrics_001": "train_pool",
+    "q_classification_metrics_002": "test_unseen",
+    "q_decision_trees_001": "train_pool",
+    "q_decision_trees_002": "test_unseen",
+    "q_decision_trees_003": "train_pool",
+    "q_clustering_001": "train_pool",
+    "q_clustering_002": "test_unseen",
+    "q_dimensionality_reduction_001": "train_pool",
+    "q_dimensionality_reduction_002": "train_pool"
+  },
+  "row_splits_allowed": {
+    "train_pool": ["train", "test_seen"],
+    "dev": ["dev"],
+    "test_unseen": ["test_unseen", "test_probe"]
+  },
+  "train_pool_rows": {
+    "train": 10,
+    "test_seen": 2,
+    "note": "test_seen answers are never also in train; both come from the same 22 questions"
+  }
+}
