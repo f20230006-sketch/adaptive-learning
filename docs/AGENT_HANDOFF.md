@@ -70,3 +70,7 @@ The active checkout is AdaptiveGen_Unified_Work on integration/unified-2026. See
 ## Team coordination and academic freeze
 
 The verified unified package stays frozen at 2f1cad5. The readiness patch adds a private, hash-preserving review intake and prevents typed teaching from seeing the next item while checking adjacent rubric overlap. Classroom uses static process guidance with original Qwen. Share individual folders from Team_Distribution_2026. Do not share AdaptiveGen_Team_Coordinator_2026. The readiness academic errata and corrected guide are separate from the archive. Work from FINAL_RELEASE_CHECKLIST.md and RELEASE_REVIEW_INTAKE.md. The current eligible human count is zero. Final sign-off, publication and deployment require the relevant approvals.
+
+## Final release checkpoint
+
+The existing draft PR #1 remains the sole integration vehicle. Independent CI covers Java 17/Maven, Node 24/npm and Python 3.13 dataset checks. Cloudflare log details and Render settings still require the owning accounts. Academic artifacts and private review data stay outside Git history. Record the final remote SHA and actual GitHub CI in the academic manifest.
