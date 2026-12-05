@@ -169,7 +169,7 @@ def consistency(paths):
 
 def fmt(value):
     if value is None:
-        return "â€”"
+        return "—"
     return "%.3f" % value if isinstance(value, float) else str(value)
 
 
