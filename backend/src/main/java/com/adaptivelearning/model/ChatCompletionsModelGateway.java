@@ -335,10 +335,15 @@ public class ChatCompletionsModelGateway implements ModelGateway {
         } else if (jsonMode) {
             payload.put("response_format", Map.of("type", "json_object"));
         }
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(apiUrl))
+        URI endpoint = URI.create(apiUrl);
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
                 .timeout(Duration.ofSeconds(45))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(toJson(payload)));
+        // Private cleartext model endpoints may not handle Java's default h2c upgrade.
+        if ("http".equalsIgnoreCase(endpoint.getScheme())) {
+            builder.version(HttpClient.Version.HTTP_1_1);
+        }
         if (!apiKey.isBlank()) {
             builder.header("Authorization", "Bearer " + apiKey);
         }
