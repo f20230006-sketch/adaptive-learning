@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, integration/unified-2026]
   pull_request:
-    branches: [main]
+    branches: [main, integration/unified-2026]
 
 permissions:
   contents: read
