@@ -77,7 +77,7 @@ class ChatClient:
 
         delay = 5.0
         last_error = None
-        for _attempt in range(self.max_retries):
+        for attempt in range(self.max_retries):
             wait = self.min_interval - (time.time() - self._last)
             if wait > 0:
                 time.sleep(wait)
@@ -93,6 +93,8 @@ class ChatClient:
                 text = error.read().decode("utf-8", errors="replace")[:300]
                 last_error = "HTTP %d: %s" % (error.code, text)
                 if error.code == 429 or error.code >= 500:
+                    if attempt + 1 == self.max_retries:
+                        break
                     retry_after = error.headers.get("retry-after")
                     sleep_for = float(retry_after) if retry_after else delay
                     print("    %s, waiting %.0fs" % (last_error[:80], sleep_for))
@@ -105,6 +107,8 @@ class ChatClient:
                 raise RuntimeError(last_error)
             except (urllib.error.URLError, TimeoutError, OSError) as error:
                 last_error = str(error)
+                if attempt + 1 == self.max_retries:
+                    break
                 time.sleep(delay)
                 delay = min(delay * 2, 120)
         raise RuntimeError("gave up after %d tries: %s" % (self.max_retries, last_error))

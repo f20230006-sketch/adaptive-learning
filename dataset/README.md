@@ -1,8 +1,8 @@
 # Answer Dataset
 
-Human-labelled learner answers for evaluating the prompted grader and training the Qwen3 LoRA
-grader. Schema, scoring rules and splits live in [docs/DATASET_GUIDE.md](../docs/DATASET_GUIDE.md);
-this file only says what is here and how to run things.
+Candidate answers for evaluating the prompted grader and training the Qwen3 LoRA grader.
+Human labeling and adjudication are pending. The schema, scoring rules and splits are in
+[docs/DATASET_GUIDE.md](../docs/DATASET_GUIDE.md).
 
 Built against `rubrics-v1` (33 questions, 38 misconception labels) and `prompt-v1`. This folder
 sits at the repo root, not under `backend/src/main/resources`, so it never ships in the jar.
@@ -20,7 +20,7 @@ sits at the repo root, not under `backend/src/main/resources`, so it never ships
 | `scripts/` | The four scripts below, Python 3 standard library only. |
 
 `answers.jsonl` currently holds **441 rows**: 265 `train`, 44 `test_seen`, 48 `dev`,
-84 `test_unseen`. Every row has `gold: null` and `labels: []` — nothing is labelled yet.
+84 `test_unseen`. It includes 90 imported human edits (20.4%). All rows still need annotation.
 
 ## Scripts
 
@@ -31,9 +31,14 @@ python dataset/scripts/generate_answers.py          # source/*.json  ->  answers
 python dataset/scripts/generate_answers.py --check  # quota report, writes nothing
 python dataset/scripts/validate_dataset.py          # schema + coverage report, exit 1 on error
 python dataset/scripts/export_labelling_sheet.py    # answers.jsonl -> labelling_sheet.csv
+python dataset/scripts/export_labelling_sheet.py --second-review  # 89 blind review cases
 python dataset/scripts/import_labels.py <sheet.csv> <annotator> [--dry-run]
+python dataset/scripts/review_agreement.py <first-annotator> <second-annotator>
 python dataset/scripts/export_humanize_sheet.py            # -> humanize_sheet.csv (90 rows)
 python dataset/scripts/import_humanized.py <sheet.csv> [--dry-run]
+python dataset/scripts/reviewer_packets.py reviewer-packets
+python dataset/scripts/dataset_audit.py dataset-audit.json
+python dataset/scripts/freeze_reviews.py reviewer-packets/assignments.csv agreement.json
 ```
 
 - **`generate_answers.py`** assigns `answer_id` and `split` and fills the fixed fields. The answer
@@ -69,6 +74,11 @@ python dataset/scripts/import_humanized.py <sheet.csv> [--dry-run]
 
 ## Row fields beyond the guide
 
+After both imports, run `review_agreement.py` with the same annotator IDs. It measures
+agreement on shared rows and lists differences in concept coverage, score, or misconception
+IDs. It uses quadratic weighting for ordinal kappa and counts two empty misconception sets
+as full agreement. Use `--out <new-file.json>` to save the review queue.
+
 `target_misconceptions` records the labels an answer was *written* to express. It is generation
 metadata, not gold, and it is hidden from annotators. `validate_dataset.py` measures label
 coverage from it, which is how the "3 rows per label, 2 in train" rule is checked before any
@@ -80,10 +90,10 @@ labelling happens.
 - [x] 441 generated answers, quotas met per question
 - [x] every one of the 38 labels targeted by at least 3 rows, at least 2 in `train`
 - [x] every adversarial type on at least 8 rows
-- [x] no near-duplicate leakage between held-out rows and `train`
-- [ ] **at least 20% of rows `human_written` or `human_edited`** — currently 0%, see
-      `rubric_issues.md` issue 11. Run `export_humanize_sheet.py`, fill in `new_answer` for the
-      90 rows, then `import_humanized.py`. That reaches 20.4%.
+- [x] standard validator passed
+- [ ] review three same-question train/seen-test overlap flags from the supplemental normalized audit
+- [x] **At least 20% of rows `human_written` or `human_edited`**. All 90 rewrites are
+      imported (20.4%). The blind labelling sheets reflect the updated text.
 - [ ] every row labelled, at least 20% double-labelled, agreement targets met
 - [ ] disagreements adjudicated and `gold` filled
 - [ ] tag `dataset-v1`

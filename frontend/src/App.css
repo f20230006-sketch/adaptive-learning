@@ -34,3 +34,10 @@
 .radar-mobile-legend{display:none}
 .skill-details{margin-top:12px;border-top:1px solid #e8edf4;padding-top:22px}.skill-details h3{margin:0 0 11px;font-size:16px;color:#1c304d}
 @media(max-width:700px){.radar-map{padding:10px 0}.radar-toolbar{align-items:flex-start;flex-direction:column}.radar-pages{justify-content:flex-start}.radar-scroll{overflow:hidden}.radar-chart{min-width:0;width:160%;max-width:none;margin-left:-30%}.radar-label{display:none}.radar-mobile-legend{display:grid;gap:0;padding:0 10px 12px}.radar-mobile-legend>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eef2f5;padding:7px 0;font-size:12px}.radar-mobile-legend strong{color:#168b5a;white-space:nowrap}}
+.practice-history { list-style: none; margin: 1rem 0 2rem; padding: 0; }
+.practice-history li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; padding: .65rem 0; border-bottom: 1px solid #dbe4ee; }
+.practice-history time { font-size: .85rem; color: #53657b; }
+@media (max-width: 520px) {
+  .practice-history li { grid-template-columns: 1fr auto; gap: .3rem .8rem; }
+  .practice-history time { grid-row: 2; }
+}

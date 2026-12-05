@@ -15,7 +15,12 @@ export async function apiFetch(path: string, token?: string | null, options: Req
   const response = await fetch(`${apiBase}${path}`, { ...options, headers })
   if (!response.ok) {
     let message = `Request failed (HTTP ${response.status}).`
-    if (response.status === 503) message = 'The grading model is not configured on the backend yet.'
+    if ([502, 503, 504].includes(response.status)) {
+      message = 'The grading service could not process this request. Try again in a moment.'
+    }
+    if (response.status === 409 && path.startsWith('/api/assessment/')) {
+      message = 'Your assessment changed. Reload to continue.'
+    }
     if (response.status === 401) message = 'Your session has expired. Please sign in again.'
     throw new Error(message)
   }

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdaptiveGen rubric review</title>
+<style>
+body{font:16px system-ui;color:#171937;background:#f1f4f9;margin:0}
+main{max-width:820px;margin:auto;padding:2rem 1rem}
+article{background:white;border:1px solid #ccd5e3;border-radius:12px;padding:1.2rem;margin:1rem 0}
+label{display:block;margin:.7rem 0} pre{white-space:pre-wrap;font:inherit}
+textarea{display:block;width:100%;box-sizing:border-box;min-height:4rem}
+button,select{font:inherit;padding:.32rem;margin:.15rem}
+nav{display:flex;flex-wrap:wrap;gap:.35rem} #progress{font-weight:700}
+</style>
+<main>
+<h1>AdaptiveGen rubric review</h1>
+<p id="progress" role="status"></p>
+<p>Review the answer against the frozen rubric. Mark each concept and select only beliefs explicitly supported by the answer. Summarize the evidence without quoting the learner. Save a progress backup before switching browsers.</p>
+<p>Outside an input, use <kbd>[</kbd> and <kbd>]</kbd> to move between cases, or <kbd>N</kbd> for the next unfinished case.</p>
+<nav aria-label="Packet controls">
+<button id="previous">Previous</button><button id="next">Next</button>
+<button id="pending">Next unfinished</button><button id="export">Export completed CSV</button>
+<button id="backup">Back up progress</button><label>Restore backup <input id="restore" type="file" accept=".json"></label>
+</nav>
+<article id="case"></article>
+</main>
+<script id="packet" type="application/json">{{PACKET}}</script>
+<script>
+const packet = JSON.parse(document.querySelector("#packet").textContent);
+const key = "adaptivegen-rubrics-v1-" + packet.id;
+const byId = new Map(packet.rows.map(row => [row.id, row]));
+const status = ["met", "partial", "not_met"];
+const caps = ["none", "core misconception", "other incorrect claim"];
+function validDraft(row, value) {
+  return value && Array.isArray(value.coverage) && value.coverage.length === row.concepts.length
+    && value.coverage.every(item => item === "" || status.includes(item))
+    && Array.isArray(value.labels) && value.labels.every(id => row.allowed.some(label => label.id === id))
+    && caps.includes(value.cap) && typeof value.evidence === "string" && typeof value.notes === "string";
+}
+function restore(raw) {
+  const saved = JSON.parse(raw);
+  if (saved.id !== packet.id || !saved.drafts || typeof saved.drafts !== "object") throw Error("Wrong packet");
+  for (const [id, draft] of Object.entries(saved.drafts)) {
+    if (!byId.has(id) || !validDraft(byId.get(id), draft)) throw Error("Invalid draft");
+  }
+  return {index: Number.isInteger(saved.index) && packet.rows[saved.index] ? saved.index : 0, drafts: saved.drafts};
+}
+let state = {index: 0, drafts: {}};
+try { const raw = localStorage.getItem(key); if (raw) state = restore(raw); } catch {}
+function score(draft) {
+  const points = draft.coverage.reduce((sum, item) => sum + ({met: 2, partial: 1, not_met: 0}[item] || 0), 0);
+  const size = draft.coverage.length;
+  const quarter = Math.floor((4 * points + size - 1) / (2 * size));
+  return Math.min(quarter / 4, {"none": 1, "core misconception": .5, "other incorrect claim": .75}[draft.cap]);
+}
+function complete(row) {
+  const draft = state.drafts[row.id];
+  return validDraft(row, draft) && draft.coverage.every(Boolean) && draft.evidence.trim()
+    && (!draft.labels.length || draft.cap === "core misconception");
+}
+function node(tag, text, parent) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function select(parent, options, current, update) {
+  const element = node("select", "", parent);
+  for (const value of options) {
+    const option = node("option", value || "Choose a status", element);
+    option.value = value;
+  }
+  element.value = current;
+  element.onchange = () => { update(element.value); save(); };
+}
+function save() {
+  let persisted = true;
+  try { localStorage.setItem(key, JSON.stringify({id: packet.id, ...state})); } catch { persisted = false; }
+  document.querySelector("#progress").textContent =
+    packet.id + " · " + packet.rows.filter(complete).length + " / " + packet.rows.length
+    + " completed" + (persisted ? "" : " · Browser autosave unavailable. Back up progress.");
+  const row = packet.rows[state.index];
+  const scoreLabel = document.querySelector("#score");
+  if (row && scoreLabel) scoreLabel.textContent = complete(row)
+    ? "Correctness " + score(state.drafts[row.id]) : "Complete concept statuses, evidence and any applicable cap.";
+}
+function render() {
+  const card = document.querySelector("#case");
+  card.replaceChildren();
+  const row = packet.rows[state.index];
+  if (!row) { node("p", "This packet has no pending cases.", card); save(); return; }
+  const draft = state.drafts[row.id] ||= {
+    coverage: row.concepts.map(() => ""), labels: [], cap: "none", evidence: "", notes: ""
+  };
+  node("p", "Case " + (state.index + 1) + " · " + row.id, card);
+  node("h2", row.question, card);
+  node("pre", row.answer, card);
+  node("h3", "Concept coverage", card);
+  row.concepts.forEach((concept, index) => select(node("label", concept + " ", card),
+    ["", ...status], draft.coverage[index], value => draft.coverage[index] = value));
+  node("h3", "Misconceptions", card);
+  row.allowed.forEach(misconception => {
+    const label = node("label", "", card);
+    const checkbox = node("input", "", label);
+    checkbox.type = "checkbox";
+    checkbox.checked = draft.labels.includes(misconception.id);
+    label.append(" " + misconception.name + " — " + misconception.description);
+    checkbox.onchange = () => {
+      draft.labels = draft.labels.filter(id => id !== misconception.id);
+      if (checkbox.checked) draft.labels.push(misconception.id);
+      save();
+    };
+  });
+  select(node("label", "Correctness cap ", card), caps, draft.cap, value => draft.cap = value);
+  for (const [field, title] of [["evidence", "Evidence required"], ["notes", "Reviewer notes"]]) {
+    const input = node("textarea", "", node("label", title, card));
+    input.value = draft[field];
+    input.oninput = () => { draft[field] = input.value; save(); };
+  }
+  node("p", "", card).id = "score";
+  save();
+}
+function move(index) {
+  if (packet.rows[index]) { state.index = index; render(); }
+}
+function download(name, data, mime) {
+  const url = URL.createObjectURL(new Blob([data], {type: mime}));
+  const link = document.createElement("a");
+  link.href = url; link.download = packet.id + name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+document.querySelector("#previous").onclick = () => move(state.index - 1);
+document.querySelector("#next").onclick = () => move(state.index + 1);
+document.querySelector("#pending").onclick = () => {
+  const pending = packet.rows.findIndex((row, index) => index > state.index && !complete(row));
+  move(pending < 0 ? packet.rows.findIndex(row => !complete(row)) : pending);
+};
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat ||
+      event.target.closest("input, textarea, select, [contenteditable]")) return;
+  const action = {"[": "#previous", "]": "#next", n: "#pending"}[event.key.toLowerCase()];
+  if (action) {
+    event.preventDefault();
+    document.querySelector(action).click();
+  }
+});
+document.querySelector("#backup").onclick = () =>
+  download(".json", JSON.stringify({id: packet.id, ...state}), "application/json");
+document.querySelector("#restore").onchange = async event => {
+  try { state = restore(await event.target.files[0].text()); render(); }
+  catch { alert("The backup could not be read for this packet."); }
+  event.target.value = "";
+};
+document.querySelector("#export").onclick = () => {
+  const rows = packet.rows.filter(complete).map(row => {
+    const draft = state.drafts[row.id];
+    const cols = packet.header.map((column, index) => {
+      const concept = /^concept_(\d+)_status$/.exec(column);
+      if (concept) return draft.coverage[Number(concept[1]) - 1] || "n/a";
+      return ({correctness: score(draft), misconceptions: draft.labels.join(","),
+        notes: draft.notes, evidence: draft.evidence, cap: draft.cap})[column] ?? row.csv[index];
+    });
+    // CSV is an interchange format for the importer. Avoid spreadsheet formula execution.
+    return cols.map(value => String(value).replace(/^([=+@-])/, "'$1"));
+  });
+  const csv = [packet.header, ...rows].map(row =>
+    row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  download(".csv", csv, "text/csv;charset=utf-8");
+};
+render();
+</script>
+</html>

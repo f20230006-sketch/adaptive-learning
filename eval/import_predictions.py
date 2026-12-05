@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "dataset", "scripts"))
 
 import catalog  # noqa: E402
 import grader_prompt as gp  # noqa: E402
-from groq_client import parse_json_object  # noqa: E402
+from unified_dataset import candidates  # noqa: E402
 from run_grader import result_path  # noqa: E402
 
 
@@ -29,7 +29,7 @@ def main():
 
     questions, misconceptions, _ = catalog.load_catalog()
     skills = gp.load_skills()
-    rows = {r["answer_id"]: r for _, r, _ in catalog.read_answers() if r is not None}
+    rows = candidates()
     outputs = {}
     with open(arguments.predictions, "r", encoding="utf-8") as handle:
         for line in handle:
@@ -38,17 +38,17 @@ def main():
             item = json.loads(line)
             row = rows[item["answer_id"]]
             question = questions[row["question_id"]]
-            parsed = parse_json_object(item.get("raw", ""))
+            parsed = gp.parse_response(item.get("raw", ""))
             problems = gp.validate_evaluation(parsed, question, skills, misconceptions)
             record = {"answer_id": item["answer_id"], "split": row["split"], "model": arguments.model,
                       "prompt_version": gp.PROMPT_VERSION, "run": 1, "raw": item.get("raw", ""),
                       "parsed": parsed, "valid": not problems, "problems": problems,
-                      "attempts": 1, "latency_s": item.get("latency_s")}
+                      "attempts": 1, "raw_json_valid": parsed is not None, "latency_s": item.get("latency_s")}
             outputs.setdefault(row["split"], []).append(record)
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
     for split, records in outputs.items():
         path = result_path(arguments.model, split, 1)
-        with open(path, "w", encoding="utf-8") as out:
+        with open(path, "x", encoding="utf-8") as out:
             for record in records:
                 out.write(json.dumps(record, ensure_ascii=False) + "\n")
         valid = sum(r["valid"] for r in records)

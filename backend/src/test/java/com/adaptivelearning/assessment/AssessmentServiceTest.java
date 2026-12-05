@@ -38,6 +38,24 @@ class AssessmentServiceTest {
     }
 
     @Test
+    void lowScoreProducesHintAndReassessesTheSameSkill() {
+        AssessmentService service = new AssessmentService(catalog, new StubModel(0.25));
+        AssessmentState initial = service.start();
+        Question first = service.nextQuestion(initial);
+        var result = service.answer(first.id(), "An incomplete answer", initial);
+
+        assertNotNull(result.hint());
+        assertNotNull(result.nextQuestion());
+        assertEquals(first.skill(), result.nextQuestion().skill());
+        assertNotEquals(first.id(), result.nextQuestion().id());
+
+        AssessmentService followUp = new AssessmentService(catalog, new StubModel(1.0));
+        var reassessed = followUp.answer(result.nextQuestion().id(), "An improved answer", result.state());
+        assertEquals(2, reassessed.state().skills().get(first.skill()).attempts());
+        assertEquals(0.625, reassessed.state().skills().get(first.skill()).mastery());
+    }
+
+    @Test
     void invalidModelScoreCannotChangeLearnerState() {
         AssessmentService service = new AssessmentService(catalog, new StubModel(1.5));
         AssessmentState initial = service.start();
@@ -48,29 +66,6 @@ class AssessmentServiceTest {
 
         assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
         assertEquals(0, initial.skills().get(first.skill()).attempts());
-    }
-
-    @Test
-    void confidenceOutsideZeroToOneIsRejected() {
-        AssessmentService service = new AssessmentService(catalog, new StubModel(0.5, List.of(), 1.4));
-        AssessmentState initial = service.start();
-        Question first = service.nextQuestion(initial);
-
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> service.answer(first.id(), "A considered answer", initial));
-
-        assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
-    }
-
-    @Test
-    void missingConfidenceIsAccepted() {
-        AssessmentService service = new AssessmentService(catalog, new StubModel(0.5, List.of(), null));
-        AssessmentState initial = service.start();
-        Question first = service.nextQuestion(initial);
-
-        AssessmentService.AnswerResult result = service.answer(first.id(), "A considered answer", initial);
-
-        assertEquals(1, result.state().skills().get(first.skill()).attempts());
     }
 
     @Test
@@ -192,27 +187,21 @@ class AssessmentServiceTest {
     private static class StubModel implements ModelGateway {
         private final double score;
         private final List<String> misconceptions;
-        private final Double confidence;
 
         StubModel(double score) {
             this(score, List.of());
         }
 
         StubModel(double score, List<String> misconceptions) {
-            this(score, misconceptions, 0.9);
-        }
-
-        StubModel(double score, List<String> misconceptions, Double confidence) {
             this.score = score;
             this.misconceptions = misconceptions;
-            this.confidence = confidence;
         }
 
         @Override
         public AnswerEvaluation evaluate(Question question, String answer,
                 Set<String> allowedSkillIds, List<Misconception> allowedMisconceptions) {
             return new AnswerEvaluation(score, List.of(question.skill()), List.of(),
-                    misconceptions, "The answer addresses the target concept.", confidence);
+                    misconceptions, "The answer addresses the target concept.");
         }
 
         @Override
@@ -232,7 +221,7 @@ class AssessmentServiceTest {
             this.allowedSkillIds = skillIds;
             this.allowedMisconceptions = misconceptions;
             return new AnswerEvaluation(0.9, List.of(question.skill()), List.of(),
-                    List.of(), "The answer addresses the target concept.", null);
+                    List.of(), "The answer addresses the target concept.");
         }
 
         @Override

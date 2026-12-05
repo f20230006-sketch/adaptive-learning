@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -16,12 +18,25 @@ public class CatalogService {
     private final Map<String, Question> questions;
     private final Map<String, Misconception> misconceptions;
 
+    private final String version;
+
     public CatalogService(ObjectMapper mapper) {
+        this(mapper, "rubrics-v1");
+    }
+
+    @Autowired
+    public CatalogService(ObjectMapper mapper, @Value("${CATALOG_VERSION:rubrics-v1}") String version) {
+        this.version = version;
+        String questionFile = switch (version) {
+            case "rubrics-v1" -> "data/questions.json";
+            case "expanded-v1" -> "data/questions-expanded-v1.json";
+            default -> throw new IllegalArgumentException("Unknown CATALOG_VERSION");
+        };
         try {
             List<Skill> loadedSkills = mapper.readValue(
                     new ClassPathResource("data/skills.json").getInputStream(), SkillFile.class).skills();
             List<Question> loadedQuestions = mapper.readValue(
-                    new ClassPathResource("data/questions.json").getInputStream(), QuestionFile.class).questions();
+                    new ClassPathResource(questionFile).getInputStream(), QuestionFile.class).questions();
             List<Misconception> loadedMisconceptions = mapper.readValue(
                     new ClassPathResource("data/misconceptions.json").getInputStream(),
                     MisconceptionFile.class).misconceptions();
@@ -32,6 +47,10 @@ public class CatalogService {
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot load assessment catalog", exception);
         }
+    }
+
+    public String version() {
+        return version;
     }
 
     public List<Skill> skills() {
@@ -86,7 +105,7 @@ public class CatalogService {
                     || question.question() == null || question.question().isBlank()
                     || question.expectedConcepts() == null || question.expectedConcepts().isEmpty()
                     || question.prerequisites() == null
-                    || question.difficulty() < 0 || question.difficulty() > 1
+                    || !Double.isFinite(question.difficulty()) || question.difficulty() < 0 || question.difficulty() > 1
                     || result.putIfAbsent(question.id(), question) != null) {
                 throw new IllegalStateException("Invalid or duplicate question");
             }

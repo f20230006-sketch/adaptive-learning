@@ -1,0 +1,23 @@
+digraph adaptivegen {
+    graph [rankdir=LR, bgcolor=white, dpi=200, pad=.18, nodesep=.28, ranksep=.6]
+    node [shape=box, style="rounded,filled", color="#9caac0", fillcolor="#edf3fa",
+          fontname="Arial", fontsize=11, fontcolor="#11123f", margin=".13,.10"]
+    edge [color="#3c5575", fontname="Arial", fontsize=9, fontcolor="#293347"]
+    Learner [label="Learner UI\nReact and TypeScript"]
+    API [label="Account and assessment API\nSpring Boot"]
+    Rubrics [label="Frozen rubrics\nSkills and misconceptions"]
+    Store [label="Learner state and attempts\nPostgreSQL or local H2"]
+    Select [label="Prerequisite-aware\nquestion selection"]
+    Gateway [label="OpenAI-compatible\nmodel gateway"]
+    Model [label="Hosted provider or\nlocal Qwen3", fillcolor="#fff3d9", color="#e6b765"]
+    Learner -> API [label="free text"]
+    API -> Gateway [label="rubric and answer"]
+    Gateway -> Model [label="grade or hint"]
+    Model -> Gateway [label="JSON", constraint=false]
+    Gateway -> API [label="validated structure", constraint=false]
+    API -> Learner [label="feedback and next item", constraint=false]
+    Rubrics -> API
+    API -> Store [label="atomic update"]
+    API -> Select [label="skill estimate"]
+    Rubrics -> Select
+}

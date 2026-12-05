@@ -3,6 +3,7 @@ package com.adaptivelearning.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.adaptivelearning.assessment.AnswerEvaluation;
 import com.adaptivelearning.catalog.Misconception;
@@ -19,6 +20,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.server.ResponseStatusException;
 
 class ChatCompletionsModelGatewayTest {
     private static final Question QUESTION = new Question("q_clustering_002",
@@ -103,6 +107,56 @@ class ChatCompletionsModelGatewayTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{", "{\"correctness\":1}", "{\"correctness\":\"1\","
+            + "\"skills_demonstrated\":[],\"skills_missing\":[],\"misconceptions\":[],\"evidence\":\"Text\"}",
+            "{\"correctness\":1,\"skills_demonstrated\":[4],\"skills_missing\":[],\"misconceptions\":[],"
+            + "\"evidence\":\"Text\"}", "{} {}"})
+    void invalidStructureHasExactlyOneRetry(String invalid) throws Exception {
+        var mapper = new ObjectMapper();
+        var traces = new ArrayList<ChatCompletionsModelGateway.AttemptTrace>();
+        HttpServer server = rawEndpoint(mapper, 200, invalid);
+        try {
+            var gateway = new ChatCompletionsModelGateway(mapper,
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/",
+                    "", "test-model", false, traces::add);
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> gateway.evaluate(QUESTION, "Answer", Set.of("clustering"), ALLOWED));
+            assertEquals(502, error.getStatusCode().value());
+            assertEquals(2, traces.size());
+            assertTrue(traces.stream().noneMatch(ChatCompletionsModelGateway.AttemptTrace::validSchema));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void rateLimitFailsWithoutSubstitutingAGrade() throws Exception {
+        var mapper = new ObjectMapper();
+        HttpServer server = rawEndpoint(mapper, 429, "Rate limited");
+        try {
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> gatewayFor(mapper, server, false).evaluate(
+                            QUESTION, "Answer", Set.of("clustering"), ALLOWED));
+            assertEquals(503, error.getStatusCode().value());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private HttpServer rawEndpoint(ObjectMapper mapper, int status, String content) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            byte[] body = responseBody(mapper, content).getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(status, body.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(body);
+            }
+        });
+        server.start();
+        return server;
     }
 
     private ChatCompletionsModelGateway gatewayFor(

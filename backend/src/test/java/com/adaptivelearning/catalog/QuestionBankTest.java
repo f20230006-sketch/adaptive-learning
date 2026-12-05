@@ -34,7 +34,7 @@ class QuestionBankTest {
     private static final double[] BAND_UPPER_BOUND = {0.20, 0.40, 0.60, 0.80, 1.00};
     /** CatalogService does not validate type at all; this is the bank's own convention. */
     private static final Set<String> ALLOWED_TYPES =
-            Set.of("conceptual", "scenario", "comparison", "misconception", "numerical");
+            Set.of("conceptual", "scenario", "comparison", "misconception");
     private static final int MINIMUM_QUESTIONS_PER_SKILL = 2;
     private static final String ENTRY_SKILL = "ml_basics";
     private static final int MINIMUM_ENTRY_SKILL_QUESTIONS = 3;
@@ -231,7 +231,7 @@ class QuestionBankTest {
      */
     @Test
     void activeBankLoadsThroughAStrictMapper() throws IOException {
-        assertEquals(63, readQuestions().size());
+        assertEquals(33, readQuestions().size());
         assertEquals(38, readMisconceptions().size());
     }
 

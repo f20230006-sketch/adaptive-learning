@@ -24,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import catalog  # noqa: E402
+import unified_dataset
 import scoring  # noqa: E402
 from export_labelling_sheet import DEFAULT_SEED, build_rows  # noqa: E402
 from groq_client import PRELABEL_MODEL, ChatClient, parse_json_object  # noqa: E402
@@ -97,7 +98,7 @@ def main():
     arguments = parser.parse_args()
 
     questions, misconceptions, _ = catalog.load_catalog()
-    rows = [row for _, row, _ in catalog.read_answers() if row is not None]
+    rows = list(unified_dataset.datasets()[1].values())
     by_id = {row["answer_id"]: row for row in rows}
     cache = load_cache()
 
@@ -108,38 +109,13 @@ def main():
     print("%d rows cached, %d to label with %s" % (len(cache), len(todo), arguments.model))
 
     if todo:
-        client = ChatClient(arguments.model)
-        with open(CACHE, "a", encoding="utf-8") as out:
-            for index, row in enumerate(todo, 1):
-                question = questions[row["question_id"]]
-                offered = catalog.allowed_misconceptions(question, misconceptions)
-                user = json.dumps({
-                    "question": question["question"],
-                    "expected_concepts": question["expected_concepts"],
-                    "allowed_misconceptions": [
-                        {"id": m["id"], "name": m["name"], "description": m["description"]}
-                        for m in offered],
-                    "learner_answer": row["learner_answer"],
-                }, ensure_ascii=False)
-                label = None
-                for _try in range(2):
-                    text, _latency = client.complete(SYSTEM, user)
-                    label = clean(parse_json_object(text), question, {m["id"] for m in offered})
-                    if label:
-                        break
-                item = {"answer_id": row["answer_id"], "model": arguments.model, "label": label}
-                cache[row["answer_id"]] = item
-                out.write(json.dumps(item, ensure_ascii=False) + "\n")
-                out.flush()
-                status = "ok" if label else "FAILED (left blank for humans)"
-                print("  [%d/%d] %s %s" % (index, len(todo), row["answer_id"], status))
-
+        print("Archived cache has missing suggestions. Leave them for blind review.")
     write_sheets(rows, by_id, cache, arguments)
     return 0
 
 
 def write_sheets(rows, by_id, cache, arguments):
-    header, sheet_rows = build_rows(DEFAULT_SEED)
+    header, sheet_rows = build_rows(DEFAULT_SEED, rows)
     index = {name: position for position, name in enumerate(header)}
     full_header = header + ["split", "llm_correctness"]
 

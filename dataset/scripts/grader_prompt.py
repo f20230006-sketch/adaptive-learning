@@ -7,6 +7,7 @@ also uses build_request(), so the fine-tuned model sees exactly the same input.
 
 import json
 import os
+import re
 
 import catalog
 
@@ -71,7 +72,7 @@ def build_request(question, answer, skills, misconceptions):
         "question": question["question"],
         "target_skill": question["skill"],
         "expected_concepts": question["expected_concepts"],
-        "allowed_skill_ids": skill_with_prerequisites(question["skill"], skills),
+        "allowed_skill_ids": sorted(skill_with_prerequisites(question["skill"], skills)),
         "allowed_misconceptions": [
             {"id": m["id"], "name": m["name"], "description": m["description"]} for m in allowed
         ],
@@ -86,22 +87,25 @@ def validate_evaluation(evaluation, question, skills, misconceptions):
         return ["not a JSON object"]
     problems = []
     allowed_misc = {m["id"] for m in catalog.allowed_misconceptions(question, misconceptions)}
-    all_skills = set(skills)
+    all_skills = set(skill_with_prerequisites(question["skill"], skills))
     correctness = evaluation.get("correctness")
     if not isinstance(correctness, (int, float)) or isinstance(correctness, bool) \
             or not 0 <= correctness <= 1:
         problems.append("correctness missing or outside 0..1")
     for field in ("skills_demonstrated", "skills_missing", "misconceptions"):
         value = evaluation.get(field)
-        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
             problems.append("%s is not a list of strings" % field)
     for field in ("skills_demonstrated", "skills_missing"):
         value = evaluation.get(field)
-        if isinstance(value, list) and not set(value) <= all_skills:
+        if isinstance(value, list) and all(isinstance(i,str) for i in value) and not set(value) <= all_skills:
             problems.append("%s has unknown skill ids" % field)
     value = evaluation.get("misconceptions")
-    if isinstance(value, list) and not set(value) <= allowed_misc:
+    if isinstance(value, list) and all(isinstance(i,str) for i in value) and not set(value) <= allowed_misc:
         problems.append("misconceptions has ids not offered on this question")
+    demonstrated, missing = evaluation.get("skills_demonstrated"), evaluation.get("skills_missing")
+    if isinstance(demonstrated, list) and isinstance(missing, list) and any(item in missing for item in demonstrated):
+        problems.append("demonstrated and missing skills overlap")
     confidence = evaluation.get("confidence")
     if confidence is not None and (not isinstance(confidence, (int, float))
                                    or isinstance(confidence, bool) or not 0 <= confidence <= 1):
@@ -110,3 +114,36 @@ def validate_evaluation(evaluation, question, skills, misconceptions):
     if not isinstance(evidence, str) or not evidence.strip():
         problems.append("evidence missing")
     return problems
+
+
+JSON_RETRY_INSTRUCTION = (
+    "\nThe previous reply was rejected. Return a single bare JSON object with "
+    "double-quoted keys and no Markdown or commentary."
+)
+FENCED = re.compile(r"\s*(?:```json|```)\s*(\{.*\})\s*```\s*", re.DOTALL)
+
+
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key {key}")
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError(f"Invalid JSON constant {value}")
+
+
+def parse_response(raw, retry=False):
+    """Mirror the Java single-object parser and its retry-only fence handling."""
+    if not isinstance(raw, str):
+        return None
+    candidate = FENCED.fullmatch(raw) if retry else None
+    try:
+        data = json.loads(candidate.group(1) if candidate else raw,
+                          object_pairs_hook=unique_fields, parse_constant=reject_constant)
+    except (ValueError, RecursionError):
+        return None
+    return data if isinstance(data, dict) else None

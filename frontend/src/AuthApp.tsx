@@ -25,7 +25,7 @@ export default function AuthApp() {
   }, [token])
   function signOut() {
     if (token) void apiFetch('/api/auth/session', token, { method: 'DELETE' }).catch(() => undefined)
-    clearToken(); setToken(null); setUser(null); setChecking(false)
+    clearToken(); setToken(null); setUser(null); setChecking(false); setRegister(false)
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('')

@@ -1,25 +1,7 @@
-# Grader evaluation
+# Unified grader evaluation
 
-Python 3 standard library only. Put `GROQ_API_KEY=...` in `.env` at the repo root (gitignored).
+Run `python eval/run_grader.py` for an offline inventory. It counts 44 seen-test, 84 unseen-test and 20 length probe answers. For a live run, obtain an approved request cap and explicitly pass `--allow-network --request-cap N --answers APPROVED.jsonl`. The inputs must contain independent adjudications. Share only corpus rows cleared for the chosen endpoint. The evaluator saves exact raw output, retry records, request configuration, answer file hash, acceptance and first-attempt JSON status. A changed configuration must write to a fresh tag.
 
-| Step | Command |
-|---|---|
-| 1. LLM pre-label (qwen3.8-27b) | `python dataset/scripts/prelabel.py` |
-| 2. Import as silver labels | `python dataset/scripts/import_labels.py dataset/prefilled_all.csv llm_prelabel` |
-| 3. Split the work | `python dataset/scripts/split_review.py --people <a> <b> <c> --blind <c>` → `review_<name>.csv` each + `review_blind_<c>.csv` |
-| 3b. Humans correct held-out | each person fixes their `review_<name>.csv`, then `import_labels.py dataset/review_<name>.csv <name>` |
-| 4. Second annotator, blind | `<c>` fills `review_blind_<c>.csv` from scratch, then `import_labels.py dataset/review_blind_<c>.csv <c>` |
-| 5. Agreement | `python dataset/scripts/agreement.py --second <c>` |
-| 6. Adjudicate | put agreed labels for the listed rows in a sheet, `import_labels.py <sheet> adjudicated` |
-| 7. Gold | `python dataset/scripts/fill_gold.py` then `validate_dataset.py` |
-| 8. Prompted baseline (gpt-oss-120b) | `python eval/run_grader.py` and `python eval/run_grader.py --splits dev --runs 3` |
-| 9. Metrics | `python eval/metrics.py eval/results/*test_*run1.jsonl --out eval/results/report.md` and `--consistency eval/results/*dev__run*.jsonl` |
-| 10. LoRA | `python dataset/scripts/export_sft.py`, run `eval/lora_qwen3_colab.ipynb`, then `python eval/import_predictions.py lora_predictions.jsonl` |
+Use `python eval/metrics.py PATH_TO_PREDICTIONS --approved-answers APPROVED.jsonl`. It reports coverage, MAE, RMSE, a failure-penalized score, pass and misconception precision/recall/F1, source strata, confidence calibration, length cohorts and latency when evidence exists. Without an approved file it reports format and coverage only. V4's rubric calibration handles exact quoted evidence and concept vectors separately. See the V4 protocol and its archived traces.
 
-Only human gold is scored; silver (LLM) gold is used for training only. The pre-label model is
-deliberately different from the graded model so gold is not seeded by the model under test.
-
-**prompt-v2 (3 Dec):** the grader also returns `confidence` (0–1). It is optional in validation, so
-the LoRA (trained on gold, which has no confidence) still validates. `metrics.py` adds a calibration
-table (ECE, MAE at confidence >= 0.8 vs < 0.8) and a length check (answer word count vs predicted
-and gold score). Run every grader on prompt-v2; `prompt-v1` stays tagged for history.
+`dataset/scripts/prelabel.py` reconstructs the team drafts offline. The historical Colab notebook and CSV helpers remain for provenance. Use `dataset/scripts/unified_review.py` for current intake and agreement. Use the versioned human-only export for new training and keep the held-outs out of training.

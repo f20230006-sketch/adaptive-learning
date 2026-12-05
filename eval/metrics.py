@@ -36,7 +36,7 @@ def load(path):
 
 def human_gold(rows):
     return {r["answer_id"]: r for r in rows
-            if r.get("gold") and r["gold"].get("source") != "llm_silver"}
+            if r.get("gold") and r["gold"].get("source") == "adjudicated-blind-human"}
 
 
 def prf(tp, fp, fn):
@@ -82,7 +82,11 @@ def score_file(path, gold_rows):
     valid = [p for p in preds if p["valid"]]
     scored = [p for p in valid if p["answer_id"] in gold_rows]
     out = {"file": os.path.basename(path), "rows": n,
-           "json_valid": len(valid) / n if n else 0.0, "scored": len(scored)}
+           "accepted_coverage": len(valid) / n if n else None, "scored": len(scored),
+           "json_valid": (sum(p.get("raw_json_valid") is True for p in preds) / n
+                          if n and all("raw_json_valid" in p for p in preds) else None)}
+    latencies = [p["latency_s"] for p in preds if p.get("latency_s") is not None]
+    out["latency_s"] = sum(latencies) / len(latencies) if latencies else None
     if not scored:
         return out
     errors, by_cat = [], defaultdict(list)
@@ -115,6 +119,16 @@ def score_file(path, gold_rows):
             adversarial += 1
             inflated += pr["correctness"] - g["correctness"] >= 0.25
     out["mae"] = sum(errors) / len(errors)
+    out["rmse"] = (sum(e*e for e in errors) / len(errors)) ** .5
+    reference_attempts = sum(p["answer_id"] in gold_rows for p in preds)
+    out["reference_attempts"] = reference_attempts
+    out["accepted_reference_coverage"] = len(scored) / reference_attempts
+    out["mae_failure_penalty_1"] = (sum(errors) + reference_attempts - len(scored))/reference_attempts
+    out["passfail_p"], out["passfail_r"], _ = prf(tp_pf, fp_pf, fn_pf)
+    out["source_mae"] = {
+        key: sum(v)/len(v) for key in ("human_edited", "llm_generated")
+        if (v := [err for err,p in zip(errors,scored) if gold_rows[p["answer_id"]]["source"] == key])
+    }
     out["mae_by_category"] = {c: sum(v) / len(v) for c, v in sorted(by_cat.items())}
     out["passfail_acc"] = correct_pf / len(scored)
     out["passfail_f1"] = prf(tp_pf, fp_pf, fn_pf)[2]
@@ -124,8 +138,17 @@ def score_file(path, gold_rows):
     out.update(calibration(conf_pairs))
     out["len_corr_pred"] = pearson(lengths, pred_scores)
     out["len_corr_gold"] = pearson(lengths, gold_scores)
-    lat = [p.get("latency_s") for p in preds if p.get("latency_s") is not None]
-    out["latency_s"] = sum(lat) / len(lat) if lat else None
+    for cohort, group in (("short_correct", [row for row in scored
+                                             if gold_rows[row["answer_id"]]["split"] == "test_probe"
+                                             and gold_rows[row["answer_id"]]["gold"]["correctness"] >= .75
+                                             and len(gold_rows[row["answer_id"]]["learner_answer"].split()) <= 35]),
+                          ("long_incorrect", [row for row in scored
+                                               if gold_rows[row["answer_id"]]["split"] == "test_probe"
+                                               and gold_rows[row["answer_id"]]["gold"]["correctness"] <= .50
+                                               and len(gold_rows[row["answer_id"]]["learner_answer"].split()) >= 75])):
+        if group:
+            out[cohort + "_n"] = len(group)
+            out[cohort + "_mean_grade"] = sum(row["parsed"]["correctness"] for row in group) / len(group)
     return out
 
 
@@ -155,6 +178,7 @@ def main():
     parser.add_argument("files", nargs="+")
     parser.add_argument("--consistency", action="store_true")
     parser.add_argument("--out")
+    parser.add_argument("--approved-answers", help="versioned JSONL with independent adjudicated references")
     arguments = parser.parse_args()
 
     lines = []
@@ -168,9 +192,9 @@ def main():
             for key, value in c.items():
                 lines.append("| %s | %s |" % (key, fmt(value)))
     else:
-        gold_rows = human_gold([r for _, r, _ in catalog.read_answers() if r is not None])
+        gold_rows = human_gold(load(arguments.approved_answers)) if arguments.approved_answers else {}
         results = [score_file(path, gold_rows) for path in arguments.files]
-        cols = ["file", "rows", "scored", "json_valid", "mae", "passfail_acc", "passfail_f1",
+        cols = ["file", "rows", "scored", "json_valid", "accepted_coverage", "mae", "rmse", "mae_failure_penalty_1", "passfail_acc", "passfail_f1",
                 "misc_p", "misc_r", "misc_f1", "adv_inflation", "latency_s"]
         lines.append("## Grader metrics vs human gold\n")
         lines.append("| " + " | ".join(cols) + " |")
@@ -186,13 +210,14 @@ def main():
                 fmt(r.get("mae_by_category", {}).get(c)) for c in cats)))
         lines.append("\n### Confidence calibration and length check\n")
         extra = ["file", "conf_present", "mean_conf", "ece", "mae_conf_high", "n_conf_high",
-                 "mae_conf_low", "n_conf_low", "len_corr_pred", "len_corr_gold"]
+                 "mae_conf_low", "n_conf_low", "len_corr_pred", "len_corr_gold",
+                 "short_correct_n", "short_correct_mean_grade", "long_incorrect_n", "long_incorrect_mean_grade"]
         lines.append("| " + " | ".join(extra) + " |")
         lines.append("|" + "---|" * len(extra))
         for r in results:
             lines.append("| " + " | ".join(fmt(r.get(c)) for c in extra) + " |")
         if not gold_rows:
-            lines.append("\nWARNING: no human gold in answers.jsonl yet; run fill_gold.py first.")
+            lines.append("\nIndependent adjudicated references are unavailable. Only prediction-format and coverage results are reported.")
     text = "\n".join(lines)
     print(text)
     if arguments.out:
