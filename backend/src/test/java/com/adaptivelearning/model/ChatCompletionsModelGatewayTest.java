@@ -170,6 +170,11 @@ class ChatCompletionsModelGatewayTest {
             throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
+            if (exchange.getRequestHeaders().containsKey("Upgrade")) {
+                exchange.sendResponseHeaders(502, -1);
+                exchange.close();
+                return;
+            }
             int requestNumber = requests.incrementAndGet();
             bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String content = requestNumber == 1
