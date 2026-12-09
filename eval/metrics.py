@@ -23,6 +23,8 @@ import sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Accepted human references: fully adjudicated blind gold, or the reviewed set from make_gold.py.
+REFERENCE_SOURCES = ("adjudicated-blind-human", "human-reviewed")
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "dataset", "scripts"))
 
 import catalog  # noqa: E402
@@ -36,7 +38,7 @@ def load(path):
 
 def human_gold(rows):
     return {r["answer_id"]: r for r in rows
-            if r.get("gold") and r["gold"].get("source") == "adjudicated-blind-human"}
+            if r.get("gold") and r["gold"].get("source") in REFERENCE_SOURCES}
 
 
 def prf(tp, fp, fn):

@@ -8,6 +8,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Accepted human references: fully adjudicated blind gold, or the reviewed set from make_gold.py.
+REFERENCE_SOURCES = ("adjudicated-blind-human", "human-reviewed")
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "dataset", "scripts"))
 
 import catalog  # noqa: E402
@@ -45,7 +47,7 @@ def main():
         print(json.dumps({"mode": "plan only", "model": arguments.model,
                           "cases_by_split": {s: sum(r["split"] == s for r in selected) for s in arguments.splits}}))
         return 0
-    if arguments.runs < 1 or not arguments.answers or not selected or any(not r.get("gold") or r["gold"].get("source") != "adjudicated-blind-human" for r in selected):
+    if arguments.runs < 1 or not arguments.answers or not selected or any(not r.get("gold") or r["gold"].get("source") not in REFERENCE_SOURCES for r in selected):
         parser.error("Hosted evaluation requires explicit independent approved references for every selected case")
     maximum = len(selected) * arguments.runs * (2 if arguments.retry_invalid else 1)
     if arguments.request_cap < maximum:
@@ -55,7 +57,8 @@ def main():
     run_config = {"answer_file_sha256":input_digest, "model":arguments.model,
                   "prompt_version":gp.PROMPT_VERSION, "retry_invalid":arguments.retry_invalid,
                   "validator_version":"java-parity-v1"}
-    client = ChatClient(arguments.model, max_retries=1)
+    # Groq free tier allows ~8000 tokens/min (~6 grader calls); pace requests and wait out 429s.
+    client = ChatClient(arguments.model, min_interval=10.0, max_retries=8)
 
     for split in arguments.splits:
         subset = [row for row in rows if row["split"] == split]

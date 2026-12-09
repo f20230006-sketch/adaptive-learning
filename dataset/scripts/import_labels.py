@@ -9,6 +9,7 @@ that annotator's entry rather than adding a duplicate.
 
 import argparse
 import csv
+import io
 import os
 import sys
 
@@ -71,15 +72,25 @@ def main():
             print("answers.jsonl has a malformed line; run validate_dataset.py first")
             return 1
         rows.append(row)
-    by_id = {row["answer_id"]: row for row in rows}
+    # The 20 length-probe answers (split test_probe) live in their own file; their labels go back there.
+    probe_path = os.path.join(catalog.DATASET_DIR, "team_v1", "length-probe-v1.jsonl")
+    probe_rows = [row for _number, row, _raw in catalog.read_answers(probe_path) if row is not None]
+    by_id = {row["answer_id"]: row for row in rows + probe_rows}
 
     errors = []
     applied = 0
     skipped = 0
     seen = set()
 
-    with open(arguments.sheet, "r", encoding="utf-8", newline="") as handle:
-        for line_number, record in enumerate(csv.DictReader(handle), 2):
+    # Sheets are written as utf-8-sig for Excel; Excel on Windows may save them back as cp1252.
+    with open(arguments.sheet, "rb") as handle:
+        raw = handle.read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252")
+    if True:
+        for line_number, record in enumerate(csv.DictReader(io.StringIO(text, newline="")), 2):
             answer_id = (record.get("answer_id") or "").strip()
             where = "%s line %d" % (os.path.basename(arguments.sheet), line_number)
             if answer_id in seen:
@@ -158,6 +169,9 @@ def main():
 
     catalog.write_answers(rows)
     print("updated %s" % os.path.join(catalog.DATASET_DIR, "answers.jsonl"))
+    if any(row.get("labels") for row in probe_rows):
+        catalog.write_answers(probe_rows, probe_path)
+        print("updated %s" % probe_path)
     print("gold was not touched; adjudicate separately")
     return 0
 

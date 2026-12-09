@@ -26,7 +26,7 @@ class UnifiedAssessmentTest {
     }
 
     @Test
-    void relatedFollowupsGetProcessGuidanceAcrossTypedRoutes() {
+    void typedRoutesDeliverGeneratedLessonsForRelatedFollowups() {
         assertRoute(.4, false, InterventionType.PREREQUISITE_LESSON);
         assertRoute(.65, false, InterventionType.HINT);
         assertRoute(.85, false, InterventionType.APPLICATION_EXAMPLE);
@@ -65,6 +65,25 @@ class UnifiedAssessmentTest {
     }
 
     @Test
+    void lessonThatDisclosesTheNextRubricFallsBackToProcessGuidance() {
+        var gateway = mock(ModelGateway.class);
+        var service = new AssessmentService(catalog, gateway, "hybrid", "typed", "mean");
+        var state = service.start();
+        var question = service.nextQuestion(state);
+        when(gateway.evaluate(any(), anyString(), anySet(), anyList())).thenReturn(
+                new AnswerEvaluation(.4, List.of(), List.of(), List.of(), "Evidence", .9));
+        // A lesson that recites every rubric concept in the bank must leak whatever comes next.
+        String leak = catalog.questions().stream().flatMap(q -> q.expectedConcepts().stream())
+                .collect(java.util.stream.Collectors.joining(". "));
+        when(gateway.generateIntervention(any(), any(), anyString(), any())).thenReturn(leak);
+        var result = service.answer(question.id(), "A response", state);
+        assertNotNull(result.nextQuestion());
+        assertTrue(TeachingDisclosureGuard.discloses(leak, result.nextQuestion()));
+        assertEquals(AssessmentService.PROCESS_GUIDANCE, result.hint());
+        assertEquals(InterventionType.HINT, result.interventionType());
+    }
+
+    @Test
     void detectDirectConceptAndNumericFollowupDisclosure() {
         var next = catalog.question("q_gradient_descent_003");
         assertTrue(TeachingDisclosureGuard.discloses("After one step the answer is 1.95.", next));
@@ -80,10 +99,11 @@ class UnifiedAssessmentTest {
         var labels = hasMisconception ? List.of(catalog.misconceptionsFor(question).get(0).id()) : List.<String>of();
         var evaluation = new AnswerEvaluation(score, List.of(), List.of(), labels, "Evidence", .60);
         when(gateway.evaluate(any(), anyString(), anySet(), anyList())).thenReturn(evaluation);
+        when(gateway.generateIntervention(any(), any(), anyString(), any())).thenReturn("Picture a shop sorting receipts.");
         var result = service.answer(question.id(), "A response", state);
-        assertEquals(InterventionType.HINT, result.interventionType(), expected.name());
-        assertEquals(AssessmentService.PROCESS_GUIDANCE, result.hint());
-        verify(gateway, never()).generateIntervention(any(), any(), anyString(), any());
+        assertEquals(expected, result.interventionType(), expected.name());
+        assertEquals("Picture a shop sorting receipts.", result.hint());
+        verify(gateway).generateIntervention(eq(expected), eq(question), anyString(), eq(evaluation));
         assertEquals("ACCEPTED", result.scoreUpdate().decision());
         assertEquals(score, result.scoreUpdate().updatedMastery());
     }

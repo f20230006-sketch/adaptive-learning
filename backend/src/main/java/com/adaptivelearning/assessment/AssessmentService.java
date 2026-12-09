@@ -154,11 +154,12 @@ public class AssessmentService {
                 ? null : intervention(question, evaluation, previous, change, answered);
         String hint = null;
         if (type != null) {
-            if (processTeaching || (typedTeaching && next != null
-                    && TeachingDisclosureGuard.related(question, next.question()))) {
+            if (processTeaching) {
                 hint = PROCESS_GUIDANCE;
                 type = InterventionType.HINT;
             } else if (typedTeaching) {
+                // Always teach to the diagnosed gap; fall back to process guidance only when the
+                // generated lesson would give away the next question's rubric concepts.
                 try {
                     hint = modelGateway.generateIntervention(type, question, answer, evaluation);
                     if (next != null && TeachingDisclosureGuard.discloses(hint, next.question())) {

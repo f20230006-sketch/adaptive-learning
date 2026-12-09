@@ -54,6 +54,8 @@ def main():
     arguments = parser.parse_args()
 
     rows = [row for _, row, _ in catalog.read_answers() if row is not None]
+    probe_path = os.path.join(catalog.DATASET_DIR, "team_v1", "length-probe-v1.jsonl")
+    rows += [row for _, row, _ in catalog.read_answers(probe_path) if row is not None]
     pairs = {}
     for row in rows:
         humans = {l["annotator"]: l for l in row.get("labels", []) if l["annotator"] not in MACHINE}
