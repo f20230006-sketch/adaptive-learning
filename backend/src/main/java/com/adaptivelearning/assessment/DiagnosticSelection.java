@@ -10,7 +10,12 @@ import java.util.Set;
 final class DiagnosticSelection {
     enum Purpose { INSTRUCTION, REMEDIATION, DIAGNOSTIC }
 
-    record Selection(Question question, Purpose purpose) {}
+    /** {@code breakdown} is set only by the score policy, so the learner can see why an item was chosen. */
+    record Selection(Question question, Purpose purpose, ScoredSelection.Breakdown breakdown) {
+        Selection(Question question, Purpose purpose) {
+            this(question, purpose, null);
+        }
+    }
 
     private final CatalogService catalog;
 

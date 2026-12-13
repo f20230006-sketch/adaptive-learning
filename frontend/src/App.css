@@ -41,3 +41,8 @@
   .practice-history li { grid-template-columns: 1fr auto; gap: .3rem .8rem; }
   .practice-history time { grid-row: 2; }
 }
+.ai-tag{margin-left:8px;padding:2px 7px;border-radius:99px;background:#efe9ff;color:#5b3fb5;font-style:normal;font-size:11px}
+.skill-name .misconception-note{color:#b5502f}.skill-name .resolved-note{color:#2a8a6b}
+.why-panel{margin-top:12px;padding:10px 12px;border:1px solid #dbe7f6;border-radius:9px;background:#f7faff}.why-panel p{margin:4px 0;font-size:13px;line-height:1.55;color:#47607d}
+.score-terms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.score-terms span{font-size:11px;padding:3px 8px;border-radius:99px;background:#e8f0fb;color:#33507a}.score-terms span.total{background:#1b69cf;color:#fff}
+.session-summary{margin:0 0 17px;padding-left:18px;color:#586a84;font-size:13px;line-height:1.7}

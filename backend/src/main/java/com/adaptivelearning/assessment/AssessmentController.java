@@ -38,7 +38,7 @@ public class AssessmentController {
     @Transactional
     public StepResponse start(@AuthenticationPrincipal UserAccount user) {
         AssessmentState state = progress.initialize(user.id(), service.start());
-        return new StepResponse(state, publicQuestion(service.selection(state)), null, null);
+        return new StepResponse(publicState(state), publicQuestion(service.selection(state)), null, null);
     }
 
     @GetMapping("/current")
@@ -46,7 +46,7 @@ public class AssessmentController {
         AssessmentState state = progress.load(user.id()).orElse(null);
         return state == null ? ResponseEntity.noContent().build()
                 : ResponseEntity.ok(new StepResponse(
-                        state, publicQuestion(service.selection(state)), null, null));
+                        publicState(state), publicQuestion(service.selection(state)), null, null));
     }
 
     @PostMapping("/practice")
@@ -57,7 +57,7 @@ public class AssessmentController {
         if (!progress.advance(user.id(), snapshot, state)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment advanced. Reload and try again.");
         }
-        return new StepResponse(state, publicQuestion(service.selection(state)), null, null);
+        return new StepResponse(publicState(state), publicQuestion(service.selection(state)), null, null);
     }
 
     @PostMapping("/answer")
@@ -71,11 +71,18 @@ public class AssessmentController {
             if (!progress.advance(user.id(), snapshot, result.state())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment advanced. Reload and try again.");
             }
+            // The skill comes from the result because generated questions are not in the catalogue.
             accounts.recordAttempt(user.id(), request.questionId(),
-                    catalog.question(request.questionId()).skill(), result.evaluation().correctness());
+                    result.scoreUpdate().skill(), result.evaluation().correctness());
         });
-        return new StepResponse(result.state(), publicQuestion(result.nextQuestion(), result.nextPurpose()),
+        return new StepResponse(publicState(result.state()),
+                publicQuestion(result.nextQuestion(), result.nextPurpose()),
                 result.evaluation(), result.hint(), result.interventionType(), result.scoreUpdate());
+    }
+
+    /** Generated questions carry their rubric, so the browser receives the state without them. */
+    private static AssessmentState publicState(AssessmentState state) {
+        return new AssessmentState(state.skills(), state.answeredQuestionIds());
     }
 
     private PublicQuestion publicQuestion(DiagnosticSelection.Selection selection) {
